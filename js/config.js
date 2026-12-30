@@ -13,7 +13,7 @@ window.ALEGORIAS_CONFIG = {
   CURRENCY: 'NIO',
   CURRENCY_SYMBOL: 'C$',
   // Opcional: pegar aquí tu Pixel ID público o configurarlo en Apps Script Properties (META_PIXEL_ID)
-  META_PIXEL_ID: '',
+  META_PIXEL_ID: '2266721717580760',
   // Opcional: enlace base de Poket cuando esté disponible (si está vacío, muestra "Solicitar enlace de pago Poket")
   POKET_BASE_URL: '',
   BANK_HOLDER: 'ALBERTO ISAAC MERCADO ARGUELLO',

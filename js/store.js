@@ -113,6 +113,11 @@
     if (!cleanId || state.pixelReady) return;
     state.pixelId = cleanId;
 
+    if (window.fbq && window.__alegoriasHeadPixelId === cleanId) {
+      state.pixelReady = true;
+      return;
+    }
+
     if (!window.fbq) {
       !(function (f, b, e, v, n, t, s) {
         if (f.fbq) return;
