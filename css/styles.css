@@ -40,7 +40,6 @@ body {
   background: var(--cream);
   color: var(--ink);
   line-height: 1.5;
-  padding-bottom: 92px;
 }
 
 img {
@@ -372,16 +371,16 @@ button {
 }
 
 .product-body {
-  padding: 11px 12px 12px;
+  padding: 10px 10px 12px;
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 6px;
+  gap: 5px;
 }
 
 .product-title {
   font-family: var(--font-serif);
-  font-size: 1.22rem;
+  font-size: 1.18rem;
   font-weight: 700;
   color: var(--forest-dark);
   line-height: 1.15;
@@ -389,7 +388,8 @@ button {
 }
 
 .product-desc {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -402,14 +402,16 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   margin-top: 6px;
 }
 
 .product-price {
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 0.92rem;
   color: var(--forest);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-add {
@@ -417,9 +419,11 @@ button {
   color: var(--white);
   border: none;
   border-radius: 999px;
-  padding: 7px 12px;
-  font-size: 0.8rem;
+  padding: 6px 10px;
+  font-size: 0.76rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.15s ease;
 }
 
@@ -976,7 +980,7 @@ button {
 .site-footer {
   background: var(--forest-dark);
   color: rgba(255, 255, 255, 0.85);
-  padding: 28px 0 36px;
+  padding: 28px 0 calc(92px + env(safe-area-inset-bottom, 0px));
   margin-top: 24px;
 }
 
@@ -1000,6 +1004,19 @@ button {
 }
 
 @media (min-width: 640px) {
+  .product-body {
+    padding: 12px 14px 14px;
+  }
+  .product-price {
+    font-size: 1rem;
+  }
+  .btn-add {
+    padding: 7px 13px;
+    font-size: 0.8rem;
+  }
+  .site-footer {
+    padding: 32px 0 40px;
+  }
   .pill-hours {
     display: inline-flex;
   }
