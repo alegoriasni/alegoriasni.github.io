@@ -420,7 +420,7 @@
       return;
     }
 
-    const storeBase = 'https://badarielyeye.github.io/alegorias/';
+    const storeBase = 'https://alegoriasni.github.io/';
     const feedBase = CFG.APPS_SCRIPT_URL + '?action=dpa_feed&set=';
 
     listEl.innerHTML = sets.map((c) => {

@@ -17,7 +17,7 @@ const DEFAULTS = {
   DRIVE_ROOT_FOLDER_ID: '1mUIPS0o0FU91o2ndJAmRx6RtkVeqb7Nl',
   WHATSAPP_NUMBER: '50577202929',
   BUSINESS_HOURS: 'Lunes a Domingo de 8:00 AM a 5:00 PM',
-  STORE_URL: 'https://badarielyeye.github.io/alegorias/',
+  STORE_URL: 'https://alegoriasni.github.io/',
   CURRENCY: 'NIO',
   SESSION_TTL_MS: 8 * 60 * 60 * 1000,
   MAX_LOGIN_ATTEMPTS: 5,
