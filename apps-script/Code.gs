@@ -397,6 +397,7 @@ function handleCreateOrder_(body) {
       notes: notes,
       recipient_name: recipientName,
       recipient_phone: recipientPhone,
+      meta_context_json: JSON.stringify(body.meta_context || {}),
     };
 
     appendObjectRow_(TABS.PEDIDOS, rowObj);
@@ -1022,6 +1023,13 @@ function recordConfirmedPurchaseOnce_(order) {
   const contentIds = items.map(function (i) { return i.id; }).join(',');
   const numItems = items.reduce(function (acc, i) { return acc + (Number(i.qty) || 1); }, 0);
   const phoneHash = sha256Hex_(normalizePhone_(order.phone));
+  const nameParts = normalizeNameParts_(order.customer_name);
+  let metaCtx = {};
+  try {
+    metaCtx = JSON.parse(order.meta_context_json || '{}');
+  } catch (err) {
+    metaCtx = {};
+  }
   const eventTime = Math.floor(Date.now() / 1000);
   let statusSync = 'ready_csv';
 
@@ -1040,6 +1048,13 @@ function recordConfirmedPurchaseOnce_(order) {
       }),
       numItems: numItems,
       phoneHash: phoneHash,
+      fnHash: nameParts.fn ? sha256Hex_(nameParts.fn) : '',
+      lnHash: nameParts.ln ? sha256Hex_(nameParts.ln) : '',
+      cityHash: sha256Hex_('managua'),
+      countryHash: sha256Hex_('ni'),
+      fbp: String(metaCtx.fbp || ''),
+      fbc: String(metaCtx.fbc || ''),
+      userAgent: String(metaCtx.user_agent || ''),
       fbclid: order.fbclid || '',
       sourceUrl: DEFAULTS.STORE_URL,
       testEventCode: getProp_('META_TEST_EVENT_CODE', ''),
@@ -1099,9 +1114,17 @@ function sendMetaCapiPurchase_(pixelId, accessToken, evt) {
   try {
     const url = 'https://graph.facebook.com/v21.0/' + encodeURIComponent(pixelId) + '/events';
     const userData = { ph: [evt.phoneHash] };
-    if (evt.fbclid) {
+    if (evt.fnHash) userData.fn = [evt.fnHash];
+    if (evt.lnHash) userData.ln = [evt.lnHash];
+    if (evt.cityHash) userData.ct = [evt.cityHash];
+    if (evt.countryHash) userData.country = [evt.countryHash];
+    if (evt.fbp) userData.fbp = evt.fbp;
+    if (evt.fbc) {
+      userData.fbc = evt.fbc;
+    } else if (evt.fbclid) {
       userData.fbc = 'fb.1.' + evt.eventTime + '.' + evt.fbclid;
     }
+    if (evt.userAgent) userData.client_user_agent = evt.userAgent;
     const customData = {
       currency: evt.currency,
       value: evt.value,
@@ -1286,6 +1309,21 @@ function normalizePhone_(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   if (digits.length === 8) return '505' + digits;
   return digits;
+}
+
+function normalizeNameParts_(fullName) {
+  const clean = String(fullName || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return {
+    fn: clean.length > 0 ? clean[0] : '',
+    ln: clean.length > 1 ? clean[clean.length - 1] : '',
+  };
 }
 
 function sha256Hex_(input) {

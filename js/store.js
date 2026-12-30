@@ -100,6 +100,15 @@
     return current;
   }
 
+  function getCookieValue(name) {
+    try {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   function getAttribution() {
     return loadJson(UTM_KEY, {});
   }
@@ -725,6 +734,11 @@
           payment_method: paymentMethod,
           items: items.map((i) => ({ id: i.id, qty: i.qty })),
           utm: getAttribution(),
+          meta_context: {
+            fbp: getCookieValue('_fbp'),
+            fbc: getCookieValue('_fbc'),
+            user_agent: navigator.userAgent || '',
+          },
           event_id: clientEventId,
         }),
       });
