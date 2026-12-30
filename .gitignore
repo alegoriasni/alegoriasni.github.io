@@ -1,0 +1,11 @@
+# Raw local reference assets (already optimized into assets/ and Google Drive)
+REFERENCIAS DICIEMBRE/
+LOGO/
+
+# Local clasp binding
+apps-script/.clasp.json
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.log

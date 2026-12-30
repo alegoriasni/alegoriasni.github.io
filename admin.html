@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Alegorías | Admin &amp; CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <!-- Pantalla de acceso por PIN -->
+  <section id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <img src="assets/brand/alegorias-logo-positivo.png" alt="Alegorías" class="lock-logo">
+      <h1>Panel Privado &amp; CRM</h1>
+      <p class="lock-sub">Ingresa el PIN de administrador para gestionar catálogo, pedidos y conversiones Meta.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="pinInput">PIN de acceso</label>
+          <input type="password" id="pinInput" class="form-control" placeholder="••••••••••••" autocomplete="current-password" required>
+        </div>
+        <div id="loginError" class="alert alert-error hidden"></div>
+        <button type="submit" id="loginBtn" class="btn-primary" style="width:100%;">Ingresar al panel</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Panel principal -->
+  <div id="adminApp" class="hidden">
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <div class="admin-brand">
+          <img src="assets/brand/alegorias-logo-dorado.png" alt="Alegorías">
+          <span class="admin-badge">CRM &amp; DPA Admin</span>
+        </div>
+        <div class="header-btns">
+          <button type="button" id="refreshAllBtn" class="btn-outline-light">Actualizar</button>
+          <a href="index.html" target="_blank" rel="noopener" class="btn-outline-light">Ver Tienda</a>
+          <button type="button" id="logoutBtn" class="btn-outline-light">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="Secciones de administración">
+      <div class="tabs-inner">
+        <button type="button" class="tab-btn active" data-tab="catalog">Catálogo</button>
+        <button type="button" class="tab-btn" data-tab="conjuntos">Conjuntos &amp; Banners</button>
+        <button type="button" class="tab-btn" data-tab="orders">Pedidos CRM <span id="pendingBadge" class="status-pill status-warn" style="margin-left:4px;">0</span></button>
+        <button type="button" class="tab-btn" data-tab="insights">Ventas &amp; Meta Insights</button>
+      </div>
+    </nav>
+
+    <main class="admin-main">
+      <div id="globalAlert" class="alert hidden"></div>
+
+      <!-- TAB 1: CATÁLOGO -->
+      <section id="tab-catalog">
+        <div class="toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;">
+            <input type="search" id="adminCatalogSearch" class="form-control" style="max-width:260px;" placeholder="Buscar SKU o arreglo...">
+            <select id="adminSetFilter" class="form-control" style="max-width:220px;" aria-label="Filtrar por conjunto">
+              <option value="all">Todos los conjuntos</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="openGeminiBatchBtn" class="btn-secondary" style="border-color:var(--gold);background:#FFF9F0;">✨ Carga Masiva (Gemini IA)</button>
+            <button type="button" id="newProductBtn" class="btn-primary">+ Nuevo arreglo</button>
+          </div>
+        </div>
+
+        <div id="bulkBar" class="panel-card hidden" style="padding:12px;margin-bottom:14px;background:var(--mint);border-color:#B4DEC8;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+            <strong id="bulkCountLabel" style="font-size:0.86rem;color:var(--forest-dark);">0 seleccionados</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="text" id="bulkSetInput" list="knownSetsList" class="form-control" style="max-width:210px;padding:7px 10px;" placeholder="Ej. san_valentin">
+              <datalist id="knownSetsList">
+                <option value="siempre_activo"></option>
+                <option value="diciembre"></option>
+                <option value="san_valentin"></option>
+                <option value="dia_madres"></option>
+                <option value="navidad"></option>
+                <option value="purisima"></option>
+              </datalist>
+              <button type="button" id="bulkAssignBtn" class="btn-primary" style="padding:7px 12px;">Asignar a conjunto</button>
+              <button type="button" id="bulkActivateBtn" class="btn-secondary">Publicar (quitar borrador)</button>
+              <button type="button" id="bulkClearBtn" class="btn-secondary">Deseleccionar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminCatalogGrid" class="admin-catalog-grid"></div>
+      </section>
+
+      <!-- TAB 1B: CONJUNTOS & BANNERS -->
+      <section id="tab-conjuntos" class="hidden">
+        <div class="toolbar">
+          <div>
+            <strong style="color:var(--forest-dark);">Campañas, Banners Estacionales &amp; Links de AdSet</strong>
+            <div style="font-size:0.82rem;color:var(--muted);">Cada conjunto tiene su enlace único para Meta Ads, banner editable, visibilidad en tienda y control masivo de stock.</div>
+          </div>
+          <button type="button" id="newConjuntoBtn" class="btn-primary">+ Nuevo conjunto / campaña</button>
+        </div>
+        <div id="conjuntosCardsList" class="orders-list"></div>
+      </section>
+
+      <!-- TAB 2: PEDIDOS CRM -->
+      <section id="tab-orders" class="hidden">
+        <div class="toolbar">
+          <div class="chips-row" id="orderStatusFilters">
+            <button type="button" class="chip active" data-status="all">Todos</button>
+            <button type="button" class="chip" data-status="Nuevo">Nuevo</button>
+            <button type="button" class="chip" data-status="Esperando comprobante">Esperando comprobante</button>
+            <button type="button" class="chip" data-status="Confirmado (Pagado / 50%)">Confirmado (50%/100%)</button>
+            <button type="button" class="chip" data-status="En preparación">En preparación</button>
+            <button type="button" class="chip" data-status="En ruta">En ruta</button>
+            <button type="button" class="chip" data-status="Entregado">Entregado</button>
+            <button type="button" class="chip" data-status="Cancelado">Cancelado</button>
+          </div>
+          <input type="search" id="orderSearch" class="form-control" style="max-width:280px;" placeholder="Buscar pedido, cliente o teléfono...">
+        </div>
+        <div id="ordersList" class="orders-list"></div>
+      </section>
+
+      <!-- TAB 3: VENTAS & META INSIGHTS -->
+      <section id="tab-insights" class="hidden">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="panel-card">
+          <div class="toolbar" style="margin-bottom:8px;">
+            <h3 style="margin:0;">Feed DPA &amp; Estado Meta Ads</h3>
+            <button type="button" id="exportCsvBtn" class="btn-primary">Exportar CSV Conversiones (sin duplicados)</button>
+          </div>
+          <div id="metaConfigBox" style="font-size:0.86rem;display:grid;gap:8px;"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Conjuntos de Producto Meta DPA (Campañas Automatizadas)</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+            Usa estos conjuntos en Meta Commerce Manager (regla por <code>custom_label_0</code>) o copia la URL de feed filtrada para campañas específicas (ej. San Valentín, Madres, Navidad).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Conjunto</th><th>SKUs activos / total</th><th>Regla en Meta DPA</th><th>Ingresos</th><th>Acción</th></tr>
+              </thead>
+              <tbody id="productSetsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Top SKUs para DPA</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>SKU</th><th>Arreglo</th><th>Stock</th><th>Unidades vendidas</th><th>Ingresos confirmados</th></tr>
+              </thead>
+              <tbody id="topSkusBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Atribución UTM (Pedidos Confirmados)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Fuente (`utm_source`)</th><th>Campaña (`utm_campaign`)</th><th>Pedidos</th><th>Ingresos</th></tr>
+              </thead>
+              <tbody id="utmBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Bitácora `Eventos_Ads` (Deduplicada por `event_id`)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Event ID</th><th>Pedido</th><th>Valor</th><th>SKUs</th><th>UTM / fbclid</th><th>Estado Sync</th></tr>
+              </thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL CONJUNTO / BANNER -->
+  <div id="conjuntoEditModal" class="overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="conjuntoModalTitle" style="font-family:var(--font-serif);font-size:1.5rem;">Configurar Conjunto &amp; Banner</h3>
+        <button type="button" id="closeConjuntoModal" class="btn-secondary">Cerrar</button>
+      </div>
+      <form id="conjuntoForm">
+        <div class="form-group">
+          <label for="conjKey">Clave del conjunto (sin espacios, ej. san_valentin, purisima) *</label>
+          <input type="text" id="conjKey" class="form-control" placeholder="ej. san_valentin" required>
+        </div>
+        <div class="form-group">
+          <label for="conjEyebrow">Etiqueta superior del banner</label>
+          <input type="text" id="conjEyebrow" class="form-control" placeholder="Ej. Temporada Especial">
+        </div>
+        <div class="form-group">
+          <label for="conjTitle">Título del banner y tab *</label>
+          <input type="text" id="conjTitle" class="form-control" placeholder="Ej. Colección San Valentín" required>
+        </div>
+        <div class="form-group">
+          <label for="conjSubtitle">Descripción del banner</label>
+          <textarea id="conjSubtitle" rows="2" class="form-control" placeholder="Mensaje atractivo para clientes"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="conjTheme">Estilo / Color del banner</label>
+            <select id="conjTheme" class="form-control">
+              <option value="bosque_alegorias">Verde Bosque Alegorías</option>
+              <option value="azul_purisima">Azul Mariano (Purísima)</option>
+              <option value="rojo_valentin">Rojo San Valentín</option>
+              <option value="rosa_madres">Rosa Día de las Madres</option>
+              <option value="dorado_festivo">Dorado Festivo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="conjCta">Texto del botón</label>
+            <input type="text" id="conjCta" class="form-control" value="Ver colección →">
+          </div>
+        </div>
+        <div style="display:grid;gap:8px;background:var(--cream);padding:12px;border-radius:10px;margin-bottom:14px;font-size:0.84rem;">
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="conjVisible" checked> Visible en la tienda (desmarca para ocultar en enero o fuera de temporada)
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="conjBanner" checked> Mostrar banner destacado en portada
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="conjTab" checked> Mostrar pestaña rápida en barra de colecciones
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="conjExclude" checked> Separar del Catálogo General (no mezclar con arreglos regulares)
+          </label>
+        </div>
+        <div id="conjuntoFormError" class="alert alert-error hidden"></div>
+        <button type="submit" id="saveConjuntoBtn" class="btn-primary" style="width:100%;">Guardar Conjunto &amp; Banner</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CARGA MASIVA GEMINI IA -->
+  <div id="geminiBatchModal" class="overlay hidden">
+    <div class="modal-box" style="max-width:780px;">
+      <div class="modal-head">
+        <h3 style="font-family:var(--font-serif);font-size:1.5rem;">Ingesta Automática con Gemini IA</h3>
+        <button type="button" id="closeGeminiModal" class="btn-secondary">Cerrar</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:12px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="geminiTargetSet">Conjunto destino</label>
+          <input type="text" id="geminiTargetSet" list="knownSetsList" class="form-control" value="purisima" placeholder="Ej. purisima, san_valentin">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="geminiFilesInput">Seleccionar fotos (1 o varias)</label>
+          <input type="file" id="geminiFilesInput" accept="image/*" multiple class="form-control">
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:700;padding-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="geminiDraftChk" checked> Borrador prueba
+        </label>
+      </div>
+      <div id="geminiProgress" class="alert alert-success hidden"></div>
+      <div id="geminiBatchList" style="display:grid;gap:10px;max-height:50vh;overflow-y:auto;margin-bottom:14px;"></div>
+      <div id="geminiError" class="alert alert-error hidden"></div>
+      <button type="button" id="geminiSaveAllBtn" class="btn-primary hidden" style="width:100%;">Subir fotos a Drive y Guardar lote en Catálogo</button>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR / EDITAR PRODUCTO -->
+  <div id="productEditModal" class="overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="productModalTitle" style="font-family:var(--font-serif);font-size:1.5rem;">Editar Arreglo</h3>
+        <button type="button" id="closeProductModal" class="btn-secondary">Cerrar</button>
+      </div>
+      <form id="productForm">
+        <div class="form-group">
+          <label for="prodId">ID / SKU (dejar vacío para autogenerar)</label>
+          <input type="text" id="prodId" class="form-control" placeholder="Ej. ALG-DIC-13">
+        </div>
+        <div class="form-group">
+          <label for="prodTitle">Nombre del arreglo *</label>
+          <input type="text" id="prodTitle" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="prodDesc">Descripción</label>
+          <textarea id="prodDesc" rows="2" class="form-control"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="prodPrice">Precio (C$ NIO) *</label>
+            <input type="number" id="prodPrice" class="form-control" min="1" step="1" required>
+          </div>
+          <div class="form-group">
+            <label for="prodAvail">Disponibilidad</label>
+            <select id="prodAvail" class="form-control">
+              <option value="in stock">Disponible (in stock)</option>
+              <option value="out of stock">Agotado (out of stock)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="prodSetInput">Conjunto / Campaña (Meta Product Set)</label>
+            <input type="text" id="prodSetInput" list="knownSetsList" class="form-control" placeholder="Ej. san_valentin, diciembre">
+          </div>
+          <div class="form-group">
+            <label for="prodOccasion">Ocasión</label>
+            <select id="prodOccasion" class="form-control">
+              <option value="romance">Romance</option>
+              <option value="cumpleanos">Cumpleaños</option>
+              <option value="detalles">Detalles</option>
+              <option value="especiales">Especiales</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;">
+          <div class="form-group">
+            <label for="prodLabel">Etiquetas completas (`custom_label_0`)</label>
+            <input type="text" id="prodLabel" class="form-control" placeholder="diciembre|activo|romance">
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:700;margin-bottom:18px;cursor:pointer;">
+            <input type="checkbox" id="prodDraftChk"> Borrador prueba
+          </label>
+        </div>
+        <div class="form-group">
+          <label for="prodPoket">Link directo Poket (opcional)</label>
+          <input type="url" id="prodPoket" class="form-control" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>Foto del arreglo (compresión automática &lt;canvas&gt; máx. 1000px JPEG 0.8 a Drive)</label>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <img id="prodImgPreview" class="upload-preview" src="" alt="Vista previa">
+            <div style="flex:1;min-width:180px;">
+              <input type="file" id="prodPhotoFile" accept="image/*" class="form-control" style="margin-bottom:6px;">
+              <small id="uploadStatusText" style="color:var(--muted);font-size:0.76rem;">Sube una foto o pega la URL abajo.</small>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prodImageUrl">URL de imagen (`image_link`)</label>
+          <input type="url" id="prodImageUrl" class="form-control" required>
+        </div>
+        <div id="productFormError" class="alert alert-error hidden"></div>
+        <button type="submit" id="saveProductBtn" class="btn-primary" style="width:100%;">Guardar arreglo</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
