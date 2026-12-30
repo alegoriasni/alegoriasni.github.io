@@ -196,6 +196,8 @@ function doPost(e) {
         return jsonResponse_(handleUpdateOrderStatus_(body));
       case 'exportConversionsCsv':
         return jsonResponse_(handleExportConversionsCsv_());
+      case 'testMetaCapi':
+        return jsonResponse_(handleTestMetaCapi_(body));
       default:
         return jsonResponse_({ ok: false, error: 'Acción POST no soportada' });
     }
@@ -1033,9 +1035,14 @@ function recordConfirmedPurchaseOnce_(order) {
       value: Number(order.total || 0),
       currency: DEFAULTS.CURRENCY,
       contentIds: items.map(function (i) { return i.id; }),
+      contents: items.map(function (i) {
+        return { id: i.id, quantity: Number(i.qty) || 1, item_price: Number(i.unit_price) || 0 };
+      }),
       numItems: numItems,
       phoneHash: phoneHash,
       fbclid: order.fbclid || '',
+      sourceUrl: DEFAULTS.STORE_URL,
+      testEventCode: getProp_('META_TEST_EVENT_CODE', ''),
     });
   }
 
@@ -1095,22 +1102,30 @@ function sendMetaCapiPurchase_(pixelId, accessToken, evt) {
     if (evt.fbclid) {
       userData.fbc = 'fb.1.' + evt.eventTime + '.' + evt.fbclid;
     }
+    const customData = {
+      currency: evt.currency,
+      value: evt.value,
+      content_ids: evt.contentIds,
+      content_type: 'product',
+      num_items: evt.numItems,
+    };
+    if (evt.contents && evt.contents.length) {
+      customData.contents = evt.contents;
+    }
     const payload = {
       data: [{
-        event_name: 'Purchase',
+        event_name: evt.eventName || 'Purchase',
         event_time: evt.eventTime,
         event_id: evt.eventId,
         action_source: 'website',
+        event_source_url: evt.sourceUrl || DEFAULTS.STORE_URL,
         user_data: userData,
-        custom_data: {
-          currency: evt.currency,
-          value: evt.value,
-          content_ids: evt.contentIds,
-          content_type: 'product',
-          num_items: evt.numItems,
-        },
+        custom_data: customData,
       }],
     };
+    if (evt.testEventCode) {
+      payload.test_event_code = evt.testEventCode;
+    }
     const resp = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
@@ -1119,10 +1134,41 @@ function sendMetaCapiPurchase_(pixelId, accessToken, evt) {
       muteHttpExceptions: true,
     });
     const code = resp.getResponseCode();
-    return code >= 200 && code < 300 ? 'capi_sent' : ('capi_error_' + code);
+    if (code >= 200 && code < 300) {
+      return 'capi_sent';
+    }
+    return 'capi_error_' + code + ': ' + resp.getContentText().slice(0, 140);
   } catch (err) {
-    return 'capi_error';
+    return 'capi_error: ' + (err.message || String(err)).slice(0, 100);
   }
+}
+
+function handleTestMetaCapi_(body) {
+  const pixelId = getProp_('META_PIXEL_ID', '');
+  const accessToken = getProp_('META_ACCESS_TOKEN', '');
+  if (!pixelId || !accessToken) {
+    throw new Error('Falta configurar META_PIXEL_ID y/o META_ACCESS_TOKEN en Script Properties.');
+  }
+  const testCode = String(body.test_event_code || getProp_('META_TEST_EVENT_CODE', '')).trim();
+  const res = sendMetaCapiPurchase_(pixelId, accessToken, {
+    eventName: 'PageView',
+    eventId: 'test_' + Date.now(),
+    eventTime: Math.floor(Date.now() / 1000),
+    value: 0,
+    currency: DEFAULTS.CURRENCY,
+    contentIds: ['ALG-DIC-01'],
+    numItems: 1,
+    phoneHash: sha256Hex_('50577202929'),
+    fbclid: '',
+    sourceUrl: DEFAULTS.STORE_URL,
+    testEventCode: testCode,
+  });
+  return {
+    ok: res === 'capi_sent',
+    status_sync: res,
+    pixelId: pixelId,
+    usedTestEventCode: testCode || null,
+  };
 }
 
 function handleExportConversionsCsv_() {

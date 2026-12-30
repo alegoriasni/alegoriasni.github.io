@@ -131,7 +131,11 @@
         <div class="panel-card">
           <div class="toolbar" style="margin-bottom:8px;">
             <h3 style="margin:0;">Feed DPA &amp; Estado Meta Ads</h3>
-            <button type="button" id="exportCsvBtn" class="btn-primary">Exportar CSV Conversiones (sin duplicados)</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="metaTestCodeInput" class="form-control" style="max-width:170px;padding:7px 10px;" placeholder="Test Code (opcional)">
+              <button type="button" id="testCapiBtn" class="btn-secondary">Probar Meta CAPI</button>
+              <button type="button" id="exportCsvBtn" class="btn-primary">Exportar CSV Conversiones (sin duplicados)</button>
+            </div>
           </div>
           <div id="metaConfigBox" style="font-size:0.86rem;display:grid;gap:8px;"></div>
         </div>

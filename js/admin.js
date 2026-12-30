@@ -635,7 +635,7 @@
     document.getElementById('productSetsBody').innerHTML = setsList.length
       ? setsList.map((s) => {
           const setFeedUrl = dpaUrl + '&set=' + encodeURIComponent(s.name);
-          const landingUrl = 'https://badarielyeye.github.io/alegorias/?conjunto=' + encodeURIComponent(s.name);
+          const landingUrl = 'https://alegoriasni.github.io/?conjunto=' + encodeURIComponent(s.name);
           return `
             <tr>
               <td><strong>${escapeHtml(s.name)}</strong></td>
@@ -1109,6 +1109,21 @@
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
+    document.getElementById('testCapiBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('testCapiBtn');
+      const testCode = document.getElementById('metaTestCodeInput').value.trim();
+      btn.disabled = true;
+      btn.textContent = 'Probando CAPI...';
+      try {
+        const res = await apiPost('testMetaCapi', { test_event_code: testCode });
+        showGlobalAlert(`Meta CAPI conectado OK (Pixel ${res.pixelId}).`, 'success');
+      } catch (err) {
+        showGlobalAlert('Error Meta CAPI: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Probar Meta CAPI';
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
