@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#183731">
-  <title>Alegorías 24/7 | Cómo funciona tu Tienda y CRM</title>
+  <meta name="theme-color" content="#15312C">
+  <title>Guía Visual Alegorías | Tienda 24/7 y Panel de Pedidos</title>
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="../assets/brand/favicon-192x192.png">
@@ -17,13 +17,13 @@
     :root {
       --forest: #234C44;
       --forest-dark: #15312C;
-      --forest-deep: #0F231F;
-      --forest-soft: #2E6157;
+      --forest-deep: #0E211D;
       --gold: #F9A243;
       --gold-soft: #FDE3C2;
       --cream: #FAF6F2;
       --kraft: #EEDCD0;
       --mint: #DAF2E5;
+      --wa-green: #1B873F;
       --ink: #1C2B27;
       --muted: #5A6B66;
       --border: #E5D6CB;
@@ -55,48 +55,40 @@
       height: 100dvh;
       width: 100%;
       background: radial-gradient(circle at 85% 12%, rgba(249, 162, 67, 0.16), transparent 42%),
-                  radial-gradient(circle at 12% 85%, rgba(218, 242, 229, 0.08), transparent 45%),
+                  radial-gradient(circle at 10% 85%, rgba(218, 242, 229, 0.08), transparent 45%),
                   linear-gradient(155deg, var(--forest-dark) 0%, var(--forest-deep) 100%);
     }
 
-    /* Top bar */
     .deck-topbar {
       position: relative;
       z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 18px 10px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(15, 35, 31, 0.55);
+      background: rgba(14, 33, 29, 0.6);
       backdrop-filter: blur(8px);
     }
 
-    .brand-mark {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
     .brand-mark img {
-      height: 36px;
+      height: 34px;
       width: auto;
       display: block;
     }
 
     .slide-counter {
       font-size: 0.78rem;
-      font-weight: 700;
+      font-weight: 800;
       color: var(--gold-soft);
       background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(249, 162, 67, 0.3);
+      border: 1px solid rgba(249, 162, 67, 0.35);
       padding: 4px 11px;
       border-radius: 999px;
       letter-spacing: 0.04em;
     }
 
     .progress-track {
-      position: relative;
       height: 3px;
       width: 100%;
       background: rgba(255, 255, 255, 0.1);
@@ -110,7 +102,6 @@
       transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Stage */
     .slides-stage {
       position: relative;
       flex: 1;
@@ -122,14 +113,14 @@
       inset: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 20px 16px 24px;
+      padding: 16px 14px 24px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
       opacity: 0;
       pointer-events: none;
       transform: translateX(36px) scale(0.985);
-      transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .slide.is-prev {
@@ -150,7 +141,7 @@
       border-radius: 24px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
-      padding: 26px 20px;
+      padding: 22px 18px;
       position: relative;
       overflow: hidden;
     }
@@ -161,23 +152,10 @@
       border-color: rgba(249, 162, 67, 0.35);
     }
 
-    .slide-card.hero-theme::after {
-      content: "";
-      position: absolute;
-      right: -60px;
-      top: -60px;
-      width: 220px;
-      height: 220px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(249, 162, 67, 0.22), transparent 70%);
-      pointer-events: none;
-    }
-
-    /* Stagger animations inside active slide */
     .anim-item {
       opacity: 0;
-      transform: translateY(14px);
-      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(12px);
+      transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .slide.active .anim-item {
@@ -185,24 +163,24 @@
       transform: translateY(0);
     }
 
-    .slide.active .anim-d1 { transition-delay: 0.06s; }
-    .slide.active .anim-d2 { transition-delay: 0.14s; }
-    .slide.active .anim-d3 { transition-delay: 0.22s; }
-    .slide.active .anim-d4 { transition-delay: 0.3s; }
+    .slide.active .anim-d1 { transition-delay: 0.05s; }
+    .slide.active .anim-d2 { transition-delay: 0.12s; }
+    .slide.active .anim-d3 { transition-delay: 0.19s; }
+    .slide.active .anim-d4 { transition-delay: 0.26s; }
 
     .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 5px 12px;
+      letter-spacing: 0.07em;
+      padding: 5px 11px;
       border-radius: 999px;
       background: var(--mint);
       color: var(--forest-dark);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .hero-theme .eyebrow {
@@ -223,18 +201,18 @@
     }
 
     h1 {
-      font-size: clamp(2rem, 6vw, 3.2rem);
-      margin-bottom: 12px;
-    }
-
-    h2 {
-      font-size: clamp(1.65rem, 4.8vw, 2.5rem);
+      font-size: clamp(1.9rem, 5.8vw, 3.1rem);
       margin-bottom: 10px;
     }
 
+    h2 {
+      font-size: clamp(1.55rem, 4.6vw, 2.35rem);
+      margin-bottom: 8px;
+    }
+
     .lead-copy {
-      font-size: 0.96rem;
-      line-height: 1.55;
+      font-size: 0.94rem;
+      line-height: 1.52;
       color: var(--muted);
       max-width: 720px;
     }
@@ -243,40 +221,31 @@
       color: rgba(255, 255, 255, 0.88);
     }
 
-    .accent-gold {
-      color: var(--gold);
-    }
+    .accent-gold { color: var(--gold); }
 
-    /* Grids & Cards */
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-top: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 11px;
+      margin-top: 18px;
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 14px;
-      margin-top: 18px;
+      gap: 12px;
+      margin-top: 16px;
     }
 
     .pillar-box {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 16px;
-      padding: 16px;
-    }
-
-    .pillar-icon {
-      font-size: 1.5rem;
-      margin-bottom: 6px;
-      display: inline-block;
+      padding: 15px;
     }
 
     .pillar-box h3 {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       color: var(--gold-soft);
       margin-bottom: 5px;
@@ -285,138 +254,280 @@
     .pillar-box p {
       font-size: 0.83rem;
       line-height: 1.45;
-      color: rgba(255, 255, 255, 0.84);
+      color: rgba(255, 255, 255, 0.85);
     }
 
-    .soft-box {
+    /* Graphic Phone & UI Mockups */
+    .phone-mock {
+      background: var(--white);
+      border: 2px solid #D9C8BC;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(21, 49, 44, 0.1);
+    }
+
+    .phone-mock-top {
+      background: var(--forest-dark);
+      color: var(--white);
+      padding: 8px 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .phone-mock-body {
+      padding: 12px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .mock-badge-ok {
+      background: var(--mint);
+      color: var(--forest-dark);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .mock-wa-btn {
+      background: var(--wa-green);
+      color: var(--white);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 12px rgba(27, 135, 63, 0.25);
+    }
+
+    .chat-bubble-preview {
+      background: #E7FFDB;
+      border: 1px solid #BFE7AD;
+      border-radius: 12px 12px 12px 2px;
+      padding: 9px 11px;
+      font-size: 0.76rem;
+      color: #163022;
+      line-height: 1.42;
+    }
+
+    .step-row {
+      display: grid;
+      gap: 9px;
+    }
+
+    .visual-step {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .num-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--forest);
+      color: var(--white);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .visual-step strong {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--forest-dark);
+      margin-bottom: 2px;
+    }
+
+    .visual-step p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Slide 3 Catalog Mockup */
+    .catalog-mock-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .catalog-mock-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .thumb-flower {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FCE3D2, #F9A243);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    .switch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .fake-ctrl {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--forest-dark);
+    }
+
+    .fake-ctrl.warn {
+      background: #FEF3F2;
+      border-color: #FECDCA;
+      color: #B42318;
+    }
+
+    .sync-targets {
+      display: grid;
+      gap: 10px;
+    }
+
+    .sync-target-box {
+      background: var(--white);
+      border: 1.5px solid #B4DEC8;
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .sync-icon {
+      font-size: 1.3rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* Device Cards (Slide 4) */
+    .device-card {
       background: var(--white);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 4px 14px rgba(21, 49, 44, 0.05);
-    }
-
-    .soft-box.before {
-      background: #FDF7F4;
-      border-color: #EBD1C4;
-    }
-
-    .soft-box.after {
-      background: #F2FBF6;
-      border-color: #B4DEC8;
-    }
-
-    .soft-box h3 {
-      font-size: 0.98rem;
-      font-weight: 800;
-      color: var(--forest-dark);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .clean-list {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-      font-size: 0.86rem;
-      color: var(--ink);
-    }
-
-    .clean-list li {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      line-height: 1.45;
-    }
-
-    /* Sync diagram (Slide 3) */
-    .sync-hub {
-      margin-top: 18px;
-      background: var(--white);
-      border: 1.5px solid var(--border);
-      border-radius: 18px;
-      padding: 18px 16px;
-      display: grid;
-      gap: 14px;
-    }
-
-    .hub-source {
-      background: var(--forest-dark);
-      color: var(--white);
-      border-radius: 14px;
-      padding: 13px 16px;
+      padding: 15px 14px;
       text-align: center;
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 8px 20px rgba(21, 49, 44, 0.2);
+      display: grid;
+      gap: 6px;
     }
 
-    .sync-arrows {
-      display: flex;
-      justify-content: center;
-      gap: 28px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      color: var(--forest);
+    .device-icon {
+      font-size: 1.9rem;
     }
 
-    .pulse-dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--gold);
-      animation: pulseGlow 1.7s infinite;
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.45); opacity: 0.55; }
-    }
-
-    .target-card {
-      border-radius: 14px;
-      padding: 14px;
-      border: 1px solid var(--border);
-      background: var(--cream);
-    }
-
-    .target-card strong {
-      display: block;
+    .device-card strong {
       font-size: 0.92rem;
       color: var(--forest-dark);
-      margin-bottom: 4px;
     }
 
-    .target-card p {
-      font-size: 0.83rem;
+    .device-card p {
+      font-size: 0.8rem;
       color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .security-banner {
+      margin-top: 14px;
+      background: #FFF6E9;
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--forest-dark);
       line-height: 1.45;
     }
 
-    .highlight-strip {
-      margin-top: 14px;
-      background: #FFF7EB;
-      border: 1px solid #F3D19E;
-      border-radius: 14px;
-      padding: 12px 15px;
-      font-size: 0.86rem;
-      color: var(--forest-dark);
-      line-height: 1.5;
+    /* CRM Interactive-style Card Mockup (Slide 5) */
+    .crm-sample-card {
+      background: var(--white);
+      border: 2px solid #F9A243;
+      border-radius: 16px;
+      padding: 13px;
+      display: grid;
+      gap: 8px;
+      box-shadow: 0 8px 22px rgba(21, 49, 44, 0.08);
     }
 
-    /* Funnel steps (Slide 5) */
+    .crm-sample-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .tag-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      color: #92400E;
+    }
+
+    .crm-sample-btn {
+      background: var(--forest);
+      color: var(--white);
+      text-align: center;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .crm-mini-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-chip-btn {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--forest-dark);
+    }
+
+    /* 4 Stages */
     .funnel-steps {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
 
     .step-tile {
@@ -424,9 +535,9 @@
       border: 1px solid var(--border);
       border-top: 4px solid var(--forest);
       border-radius: 14px;
-      padding: 13px 12px;
+      padding: 12px;
       display: grid;
-      gap: 6px;
+      gap: 5px;
     }
 
     .step-tile.gold-top { border-top-color: var(--gold); }
@@ -435,68 +546,31 @@
     .step-badge {
       display: inline-block;
       width: fit-content;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 800;
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
       background: var(--kraft);
       color: var(--forest-dark);
     }
 
     .step-tile h4 {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 800;
       color: var(--forest-dark);
     }
 
     .step-tile p {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: var(--muted);
-      line-height: 1.42;
+      line-height: 1.4;
     }
 
-    /* CRM feature pills */
-    .tool-tile {
-      background: var(--white);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-    }
-
-    .tool-emoji {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: var(--mint);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.15rem;
-      flex-shrink: 0;
-    }
-
-    .tool-tile h4 {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--forest-dark);
-      margin-bottom: 3px;
-    }
-
-    .tool-tile p {
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.44;
-    }
-
-    /* Actions on final slide */
     .cta-row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
 
     .btn-gold {
@@ -504,8 +578,8 @@
       color: var(--forest-dark);
       text-decoration: none;
       font-weight: 800;
-      font-size: 0.92rem;
-      padding: 12px 20px;
+      font-size: 0.9rem;
+      padding: 12px 18px;
       border-radius: 12px;
       display: inline-flex;
       align-items: center;
@@ -519,24 +593,23 @@
       border: 1.5px solid var(--forest);
       text-decoration: none;
       font-weight: 800;
-      font-size: 0.92rem;
-      padding: 12px 20px;
+      font-size: 0.9rem;
+      padding: 12px 18px;
       border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
 
-    /* Bottom Navigation */
     .deck-footer {
       position: relative;
       z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-      background: rgba(15, 35, 31, 0.78);
+      gap: 8px;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: rgba(14, 33, 29, 0.82);
       backdrop-filter: blur(8px);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
@@ -547,11 +620,11 @@
       color: var(--white);
       font-family: var(--font-sans);
       font-weight: 700;
-      font-size: 0.85rem;
-      padding: 9px 15px;
+      font-size: 0.82rem;
+      padding: 9px 13px;
       border-radius: 999px;
       cursor: pointer;
-      transition: background 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
     }
 
     .nav-btn.primary {
@@ -568,7 +641,7 @@
     .dots-row {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
     .dot-btn {
@@ -582,17 +655,17 @@
     }
 
     .dot-btn.active {
-      width: 24px;
+      width: 22px;
       background: var(--gold);
     }
 
     @media (min-width: 720px) {
       .slide {
-        padding: 28px 24px;
+        padding: 26px 24px;
         align-items: center;
       }
       .slide-card {
-        padding: 36px 38px;
+        padding: 34px 36px;
       }
     }
   </style>
@@ -614,225 +687,295 @@
       <!-- SLIDE 1: PORTADA -->
       <section class="slide active" data-slide="0">
         <div class="slide-card hero-theme">
-          <span class="eyebrow anim-item anim-d1">Presentación especial · Alegorías Follajes &amp; Flores</span>
-          <h1 class="anim-item anim-d2">Alegorías ahora es una tienda <span class="accent-gold">abierta 24/7</span></h1>
+          <span class="eyebrow anim-item anim-d1">Guía Rápida · Alegorías Follajes &amp; Flores</span>
+          <h1 class="anim-item anim-d2">Alegorías ahora vende <span class="accent-gold">las 24 horas del día</span></h1>
           <p class="lead-copy anim-item anim-d3">
-            Preparamos este sistema para que <strong>vendas más todos los días</strong>, sin pagar mensualidades ni depender de responder precios uno por uno. Tus clientes compran a cualquier hora y tú controlas todo desde tu teléfono.
+            Preparamos esta guía visual paso a paso para que aproveches tu nueva tienda en línea y tu panel de pedidos. El objetivo es claro: <strong>que Alegorías venda más a cualquier hora</strong> y tengas cada encargo bajo control.
           </p>
 
           <div class="grid-3 anim-item anim-d4">
             <div class="pillar-box">
-              <span class="pillar-icon">🕒</span>
-              <h3>Vende a cualquier hora</h3>
-              <p>Aunque el taller cierre a las 5:00 PM o sea domingo en la noche, la tienda sigue recibiendo pedidos ordenados.</p>
+              <h3>🕒 Tienda abierta 24/7</h3>
+              <p>Aunque el taller cierre a las 5:00 PM o sea domingo en la noche, los clientes pueden elegir arreglo y dejar su pedido hecho.</p>
             </div>
             <div class="pillar-box">
-              <span class="pillar-icon">📣</span>
-              <h3>Conectada a tus anuncios</h3>
-              <p>Un mismo catálogo alimenta la web y la pauta en Facebook e Instagram, siempre con precios y stock al día.</p>
+              <h3>🔄 Un solo lugar manda en todo</h3>
+              <p>Si cambias un precio o marcas un arreglo como agotado en tu panel, se actualiza en la web y también en tus anuncios.</p>
             </div>
             <div class="pillar-box">
-              <span class="pillar-icon">📋</span>
-              <h3>CRM simple y ordenado</h3>
-              <p>Cada pedido que cae se atiende paso a paso para no dejar clientes en visto y volver a venderles después.</p>
+              <h3>📱 En tu compu y celulares</h3>
+              <p>Úsalo desde la computadora, tu celular personal o el teléfono del negocio con tu clave privada.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 2: TIENDA 24/7 -->
+      <!-- SLIDE 2: COMO COMPRA EL CLIENTE + BOTON WHATSAPP -->
       <section class="slide" data-slide="1">
         <div class="slide-card">
-          <span class="eyebrow anim-item anim-d1">1 · Tu nueva vitrina digital</span>
-          <h2 class="anim-item anim-d2">De atender solo por chat a vender mientras duermes</h2>
+          <span class="eyebrow anim-item anim-d1">1 · Cómo compra un cliente (ejemplo real)</span>
+          <h2 class="anim-item anim-d2">Tu cliente arma su pedido y te escribe directo a WhatsApp</h2>
           <p class="lead-copy anim-item anim-d3">
-            Quien entra desde tus redes ve los arreglos listos, elige a quién se lo regala y deja su pedido armado en un minuto, sin esperar respuesta.
+            Sin importar la hora, el cliente entra a la tienda, ve fotos reales con precio y termina con un botón verde que abre su chat contigo:
           </p>
 
           <div class="grid-2 anim-item anim-d4">
-            <div class="soft-box before">
-              <h3>Antes (solo chat)</h3>
-              <ul class="clean-list">
-                <li><span>✕</span><span>Mandar precios y fotos uno por uno cada vez que preguntan.</span></li>
-                <li><span>✕</span><span>Si escriben de noche o fin de semana, el cliente se enfría esperando.</span></li>
-                <li><span>✕</span><span>Pedidos regados entre chats sin saber cuáles ya pagaron o faltan por entregar.</span></li>
-              </ul>
+            <div class="step-row">
+              <div class="visual-step">
+                <span class="num-circle">1</span>
+                <div>
+                  <strong>Elige su arreglo 24/7</strong>
+                  <p>Navega por ocasiones (Romance, Cumpleaños, Detalles) y lo agrega al carrito.</p>
+                </div>
+              </div>
+              <div class="visual-step">
+                <span class="num-circle">2</span>
+                <div>
+                  <strong>Pone quién envía, quién recibe y forma de pago</strong>
+                  <p>Transferencia (100%), Efectivo contra entrega (calcula 50% anticipo + 50% saldo) o Tarjeta Poket. Además acepta términos claros de no reembolso.</p>
+                </div>
+              </div>
+              <div class="visual-step">
+                <span class="num-circle">3</span>
+                <div>
+                  <strong>Toca el botón verde de WhatsApp</strong>
+                  <p>Se abre tu WhatsApp con el mensaje ya escrito diciendo número de pedido, arreglo, zona y dedicatoria.</p>
+                </div>
+              </div>
             </div>
 
-            <div class="soft-box after">
-              <h3>Ahora (Alegorías 24/7)</h3>
-              <ul class="clean-list">
-                <li><span>✓</span><span>Catálogo siempre abierto con fotos reales, descripción y precio claro.</span></li>
-                <li><span>✓</span><span>El cliente llena sus datos, quién recibe en Managua y acepta que <strong>todo anticipo es no reembolsable</strong>.</span></li>
-                <li><span>✓</span><span>Elige Transferencia (100%), Efectivo (calcula 50% anticipo y 50% saldo) o Tarjeta Poket, y llega directo a tu WhatsApp y CRM.</span></li>
-              </ul>
+            <div class="phone-mock">
+              <div class="phone-mock-top">
+                <span>Así lo ve tu cliente al terminar</span>
+                <span>✓ Paso final</span>
+              </div>
+              <div class="phone-mock-body">
+                <div class="mock-badge-ok">
+                  Número de pedido: <strong>ALG-20261231-4821</strong><br>
+                  Para: María José · Carretera a Masaya
+                </div>
+                <div class="mock-wa-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.6 5.95L0 24l6.33-1.66a11.85 11.85 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42Zm-8.46 18.3h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.88 9.88 0 0 1-1.51-5.24c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.14 1.03 7.01 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.91 9.88Z"/></svg>
+                  <span>Enviar pedido por WhatsApp</span>
+                </div>
+                <div class="chat-bubble-preview">
+                  <strong>Mensaje que llega a tu WhatsApp:</strong><br>
+                  “Hola Alegorías, acabo de registrar mi pedido:<br>
+                  <strong>*Pedido:*</strong> ALG-20261231-4821<br>
+                  <strong>*Arreglos:*</strong> 1x Atado 25 (C$ 3,000)...”
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 3: UN SOLO CATALOGO ALIMENTA WEB Y PAUTA -->
+      <!-- SLIDE 3: CATALOGO SINCRONIZADO WEB + ANUNCIOS -->
       <section class="slide" data-slide="2">
         <div class="slide-card">
-          <span class="eyebrow anim-item anim-d1">2 · El corazón del sistema</span>
-          <h2 class="anim-item anim-d2">Modificas aquí una vez y se actualiza en tu Web y en tu Pauta</h2>
+          <span class="eyebrow anim-item anim-d1">2 · Control de precios y disponibilidad</span>
+          <h2 class="anim-item anim-d2">Si cambias algo en tu catálogo, cambia en la Web y en la Pauta</h2>
           <p class="lead-copy anim-item anim-d3">
-            El mismo catálogo que administras en tu panel privado <strong>es el que alimenta los anuncios pagados</strong> en Facebook e Instagram. No tienes que editar dos cosas ni arriesgarte a anunciar precios viejos.
-          </p>
-
-          <div class="sync-hub anim-item anim-d4">
-            <div class="hub-source">
-              <span class="pulse-dot"></span>
-              <span>Tu Panel de Catálogo (un solo lugar de control)</span>
-            </div>
-
-            <div class="sync-arrows">
-              <span>↓ Cambia en segundos en</span>
-            </div>
-
-            <div class="grid-2" style="margin-top:0;">
-              <div class="target-card">
-                <strong>🌸 En tu Tienda Web 24/7</strong>
-                <p>Si subes o bajas un precio, o agregas un arreglo nuevo, tus clientes ven el cambio al instante en la tienda.</p>
-              </div>
-              <div class="target-card">
-                <strong>📣 En tu Pauta (Facebook &amp; Instagram)</strong>
-                <p>Los anuncios toman los precios y disponibilidad de este mismo catálogo. Si marcas un arreglo como <strong>Agotado / No disponible</strong>, deja de venderse en la web y evitas seguir pautando algo sin flores.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="highlight-strip anim-item anim-d4">
-            <strong>Extra pensado para fechas fuertes:</strong> puedes encender o apagar colecciones de temporada (San Valentín, Madres, Navidad) con un botón, y hasta subir solo la foto de un arreglo nuevo para que el sistema redacte el texto y sugiera el precio automáticamente.
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 4: PAUTA INTELIGENTE -->
-      <section class="slide" data-slide="3">
-        <div class="slide-card">
-          <span class="eyebrow anim-item anim-d1">3 · Pauta más inteligente</span>
-          <h2 class="anim-item anim-d2">Facebook distingue entre quien pide y quien <span style="color:var(--forest);">sí paga</span></h2>
-          <p class="lead-copy anim-item anim-d3">
-            Muchos negocios cometen el error de contar un formulario enviado como venta segura. Aquí separamos el proceso para cuidar tu inversión publicitaria.
+            Desde la pestaña <strong>Catálogo</strong> de tu panel manejas qué arreglos están disponibles y cuánto cuestan. Ese mismo listado alimenta tus anuncios en Facebook e Instagram:
           </p>
 
           <div class="grid-2 anim-item anim-d4">
-            <div class="soft-box">
-              <h3>📝 Cuando el cliente envía el pedido en la web</h3>
-              <p style="font-size:0.86rem;color:var(--muted);line-height:1.5;">
-                Para los anuncios cuenta apenas como un <strong>cliente interesado</strong>, porque todavía no ha mandado su comprobante ni su anticipo del 50%.
+            <div class="catalog-mock-card">
+              <div style="font-size:0.75rem;font-weight:800;color:var(--forest);">TU PANEL → PESTAÑA CATÁLOGO</div>
+              <div class="catalog-mock-head">
+                <div class="thumb-flower">🌹</div>
+                <div>
+                  <strong style="font-size:0.95rem;color:var(--forest-dark);">Atado 25 Rosas</strong>
+                  <div style="font-size:0.84rem;color:var(--forest);font-weight:800;">Precio: C$ 3,000</div>
+                </div>
+              </div>
+              <div class="switch-row">
+                <span class="fake-ctrl">✏️ Editar precio / foto</span>
+                <span class="fake-ctrl warn">🚫 Marcar Agotado</span>
+              </div>
+              <p style="font-size:0.79rem;color:var(--muted);line-height:1.45;">
+                Con un solo clic puedes ajustar un precio o apagar un diseño si se acabaron esas flores hoy.
               </p>
             </div>
-            <div class="soft-box after">
-              <h3>💰 Cuando tú confirmas el pago en el CRM</h3>
-              <p style="font-size:0.86rem;color:var(--ink);line-height:1.5;">
-                En ese instante el sistema le avisa a Facebook e Instagram que hubo una <strong>venta real confirmada</strong> (con el monto final correcto). Así la pauta aprende a traer compradores reales, no solo curiosos.
-              </p>
+
+            <div class="sync-targets">
+              <div class="sync-target-box">
+                <span class="sync-icon">🌐</span>
+                <div>
+                  <strong style="font-size:0.88rem;color:var(--forest-dark);">Se actualiza en tu Tienda Web 24/7</strong>
+                  <p style="font-size:0.8rem;color:var(--muted);line-height:1.42;">Los clientes ven de inmediato el precio nuevo, y si lo marcaste como agotado ya no les deja comprarlo.</p>
+                </div>
+              </div>
+              <div class="sync-target-box">
+                <span class="sync-icon">📣</span>
+                <div>
+                  <strong style="font-size:0.88rem;color:var(--forest-dark);">Se actualiza en los Anuncios (Pauta)</strong>
+                  <p style="font-size:0.8rem;color:var(--muted);line-height:1.42;">Tus anuncios muestran el precio real y dejan de gastar dinero promocionando un arreglo que pusiste como no disponible.</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 5: COMO SE USA EL CRM -->
+      <!-- SLIDE 4: ACCESO MULTI-DISPOSITIVO Y SEGURIDAD -->
+      <section class="slide" data-slide="3">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">3 · Tu panel siempre contigo</span>
+          <h2 class="anim-item anim-d2">Ábrelo en tu compu, tu celular personal y el del negocio</h2>
+          <p class="lead-copy anim-item anim-d3">
+            No necesitas instalar aplicaciones ni pagar licencias por equipo. Entras desde el navegador con el enlace privado del panel:
+          </p>
+
+          <div class="grid-3 anim-item anim-d4">
+            <div class="device-card">
+              <div class="device-icon">💻</div>
+              <strong>Tu computadora</strong>
+              <p>Ideal en la tienda o escritorio para revisar varios pedidos a la vez con comodidad.</p>
+            </div>
+            <div class="device-card">
+              <div class="device-icon">📱</div>
+              <strong>Tu celular personal</strong>
+              <p>Para ver en segundos si entró un pedido nuevo en la noche o fin de semana.</p>
+            </div>
+            <div class="device-card">
+              <div class="device-icon">🏪</div>
+              <strong>Celular del negocio</strong>
+              <p>Para que quien atiende WhatsApp o coordina entregas confirme pagos y mueva pedidos.</p>
+            </div>
+          </div>
+
+          <div class="security-banner anim-item anim-d4">
+            <span style="font-size:1.5rem;">🔒</span>
+            <div>
+              <strong>Importante sobre tu clave (PIN):</strong> la entrada al panel está oculta para los clientes y protegida con una clave privada que te envío por mensaje aparte. <strong>No la compartas con nadie fuera de tu confianza.</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: EJEMPLO GRAFICO DE COMO USAR EL CRM -->
       <section class="slide" data-slide="4">
         <div class="slide-card">
-          <span class="eyebrow anim-item anim-d1">4 · Tu Panel CRM paso a paso</span>
-          <h2 class="anim-item anim-d2">Cada pedido que cae pasa por 4 etapas claras</h2>
+          <span class="eyebrow anim-item anim-d1">4 · Cómo se ve cada pedido por dentro</span>
+          <h2 class="anim-item anim-d2">Así de fácil se atiende un pedido en tu CRM</h2>
           <p class="lead-copy anim-item anim-d3">
-            Al abrir tu panel entras directo a <strong>Pedidos Nuevos</strong>, con un aviso arriba que te dice cuántos están pendientes. Con un botón mueves cada orden hasta entregarla:
+            Cuando entras al panel ves primero la pestaña <strong>Pedidos CRM → Nuevos</strong>. Así luce cada tarjeta de pedido y para qué sirve cada botón:
+          </p>
+
+          <div class="grid-2 anim-item anim-d4">
+            <div class="crm-sample-card">
+              <div class="crm-sample-top">
+                <strong>#4821 · hace 5 min</strong>
+                <span class="tag-pill">Efectivo 50%</span>
+              </div>
+              <div style="font-size:0.78rem;line-height:1.45;">
+                <strong>De:</strong> Carlos Ruiz (8888-1111)<br>
+                <strong>Para:</strong> María José · <span style="color:var(--forest);font-weight:700;">Carretera a Masaya</span>
+              </div>
+              <div style="background:var(--cream);padding:7px 9px;border-radius:8px;font-size:0.76rem;">
+                <strong>1x Atado 25 (C$ 3,000)</strong><br>
+                Ant: C$ 1,500 · Saldo al entregar: C$ 1,500
+              </div>
+              <div class="crm-sample-btn">✓ Confirmar pago</div>
+              <div class="crm-mini-actions">
+                <span class="mini-chip-btn">✏️ Editar</span>
+                <span class="mini-chip-btn">Abrir WA</span>
+                <span class="mini-chip-btn">Copiar WA</span>
+              </div>
+            </div>
+
+            <div class="step-row">
+              <div class="visual-step">
+                <span class="num-circle">1</span>
+                <div>
+                  <strong>Botón “Abrir WA” o “Copiar WA”</strong>
+                  <p>Abre el WhatsApp del cliente con el mensaje ya escrito para pedirle su comprobante o avisarle que su arreglo va en camino.</p>
+                </div>
+              </div>
+              <div class="visual-step">
+                <span class="num-circle">2</span>
+                <div>
+                  <strong>Botón “✏️ Editar”</strong>
+                  <p>¿El cliente agregó chocolates, globos, pidió otro arreglo, se sumó el envío por zona o diste un descuento? Lo editas ahí y se recalcula solo.</p>
+                </div>
+              </div>
+              <div class="visual-step">
+                <span class="num-circle">3</span>
+                <div>
+                  <strong>Botón verde “✓ Confirmar pago”</strong>
+                  <p>Cuando ya viste su depósito o anticipo, presionas este botón para pasarlo a preparación y dejarlo registrado como venta confirmada.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: LAS 4 ETAPAS + PEDIDO MANUAL + SEGUIMIENTO -->
+      <section class="slide" data-slide="5">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">5 · Orden diario de principio a fin</span>
+          <h2 class="anim-item anim-d2">Del pedido nuevo hasta la entrega (y clientes que regresan)</h2>
+          <p class="lead-copy anim-item anim-d3">
+            Cada tarjeta va pasando de etapa con un clic, y el sistema te avisa si alguno se queda esperando:
           </p>
 
           <div class="funnel-steps anim-item anim-d4">
             <div class="step-tile gold-top">
               <span class="step-badge">Etapa 1</span>
-              <h4>Por Cobrar / Confirmar</h4>
-              <p>Llega el pedido web. Revisas comprobante de transferencia, anticipo del 50% o mandas el link Poket por WhatsApp.</p>
+              <h4>Por Cobrar</h4>
+              <p>Pedidos nuevos esperando confirmación. Si pasan minutos sin respuesta se marcan en amarillo 🟡 o rojo 🔴 en <strong>Dar Seguimiento</strong>.</p>
             </div>
             <div class="step-tile mint-top">
               <span class="step-badge">Etapa 2</span>
               <h4>Confirmado ✓</h4>
-              <p>Tocas <strong>“Confirmar pago”</strong>. El pedido ya queda asegurado en taller y cuenta como venta real del negocio.</p>
+              <p>Pago o anticipo 50% verificado. Ya está listo para pasar al taller.</p>
             </div>
             <div class="step-tile">
               <span class="step-badge">Etapa 3</span>
               <h4>En Preparación 💐</h4>
-              <p>Floristas armando el arreglo según la dedicatoria, extras y hora acordada.</p>
+              <p>El equipo está armando el arreglo con su nota dedicatoria y extras.</p>
             </div>
             <div class="step-tile">
               <span class="step-badge">Etapa 4</span>
               <h4>En Ruta → Entregado 🎉</h4>
-              <p>Salió con el mensajero (te recuerda si toca cobrar 50% saldo) y al finalizar pasa a tu lista de clientes felices.</p>
+              <p>Va con el mensajero (te recuerda si falta cobrar el 50% saldo) y al entregarlo queda en tu historial de clientes.</p>
+            </div>
+          </div>
+
+          <div class="security-banner anim-item anim-d4" style="background:var(--mint);border-color:#9BD8B6;">
+            <span style="font-size:1.35rem;">➕</span>
+            <div>
+              <strong>¿Te llegó un pedido directo por WhatsApp o llamada?</strong> Usa el botón <strong>“+ Pedido manual”</strong> arriba para anotarlo en el mismo CRM y no perder el control de ninguna entrega.
             </div>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 6: FUNCIONES PRACTICAS DEL CRM -->
-      <section class="slide" data-slide="5">
-        <div class="slide-card">
-          <span class="eyebrow anim-item anim-d1">5 · Hecho para el día a día en Managua</span>
-          <h2 class="anim-item anim-d2">Detalles pensados para que nada se te escape</h2>
-          <p class="lead-copy anim-item anim-d3">
-            Sabemos que una floristería no es rígida: el cliente cambia de idea, agrega extras o escribe directo por WhatsApp. Todo eso se resuelve desde la misma tarjeta del pedido:
-          </p>
-
-          <div class="grid-2 anim-item anim-d4">
-            <div class="tool-tile">
-              <span class="tool-emoji">🔔</span>
-              <div>
-                <h4>Alertas para dar seguimiento</h4>
-                <p>Si un pedido nuevo pasa minutos sin confirmarse o lleva horas en taller/ruta, se marca en amarillo o rojo para que actúes rápido.</p>
-              </div>
-            </div>
-            <div class="tool-tile">
-              <span class="tool-emoji">💬</span>
-              <div>
-                <h4>WhatsApp con mensaje listo</h4>
-                <p>Tocas <strong>Abrir WA</strong> y se abre el chat del cliente con el texto ya escrito (pidiendo comprobante, anticipo o avisando su envío).</p>
-              </div>
-            </div>
-            <div class="tool-tile">
-              <span class="tool-emoji">✏️</span>
-              <div>
-                <h4>Editar pedido, extras y envío</h4>
-                <p>Agrega chocolates, globos, más flores, el flete según zona de Managua o descuentos. Todo se recalcula solo al instante.</p>
-              </div>
-            </div>
-            <div class="tool-tile">
-              <span class="tool-emoji">➕</span>
-              <div>
-                <h4>+ Pedido Manual</h4>
-                <p>Si alguien te compró directo por llamada o WhatsApp sin usar la tienda web, lo anotas igual para que todo el negocio quede en orden.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 7: RECOMPRA + PRUEBA GUIADA -->
+      <!-- SLIDE 7: HORA DE PROBARLO -->
       <section class="slide" data-slide="6">
         <div class="slide-card hero-theme">
-          <span class="eyebrow anim-item anim-d1">6 · Crecer con clientes que vuelven</span>
-          <h1 class="anim-item anim-d2" style="font-size:clamp(1.7rem,4.6vw,2.6rem);">Pruébalo hoy y conviértelo en tu rutina diaria</h1>
+          <span class="eyebrow anim-item anim-d1">6 · ¡Pruébalo hoy mismo!</span>
+          <h1 class="anim-item anim-d2" style="font-size:clamp(1.7rem,4.6vw,2.6rem);">Haz tu primera prueba como cliente y como dueño</h1>
           <p class="lead-copy anim-item anim-d3">
-            Cada pedido que marques como <strong>Entregado</strong> queda guardado para volver a escribirle por WhatsApp en cumpleaños o aniversarios, y para mostrarle nuevos anuncios a personas que ya confían en Alegorías.
+            La mejor forma de agarrarle el hilo es probando un pedido real de inicio a fin. Cada cliente al que ya le entregaste también queda guardado en <strong>Entregados</strong> para volver a saludarlo por WhatsApp en cumpleaños o fechas especiales.
           </p>
 
           <div class="grid-2 anim-item anim-d4">
             <div class="pillar-box">
-              <h3>🔒 Acceso privado y seguro</h3>
-              <p>La entrada al panel CRM está oculta de los clientes y protegida con tu <strong>PIN secreto</strong> (te lo mando por mensaje aparte). Además, la tienda ya protege al negocio con Términos de no reembolso.</p>
+              <h3>1️⃣ Entra a tu Tienda 24/7</h3>
+              <p>Escoge cualquier arreglo, llena un pedido de prueba y verifica el botón verde que abre tu WhatsApp con el mensaje listo.</p>
             </div>
             <div class="pillar-box">
-              <h3>🧪 Cómo probarlo hoy</h3>
-              <p>Hagamos un pedido de prueba en la tienda y atendámoslo en el CRM. Mientras estén practicando, marquen la casilla <strong>“Modo práctica”</strong> arriba en el panel para no mezclar pruebas con ventas reales.</p>
+              <h3>2️⃣ Atiéndelo en tu Panel CRM</h3>
+              <p>Ingresa con el PIN que te mandé por mensaje, activa arriba <strong>“Modo prueba”</strong> mientras practicas, edítalo y muévelo hasta Entregado.</p>
             </div>
           </div>
 
           <div class="cta-row anim-item anim-d4">
             <a href="../index.html" target="_blank" rel="noopener" class="btn-gold">🌸 Abrir Tienda 24/7</a>
-            <a href="../admin.html" target="_blank" rel="noopener" class="btn-outline-dark">🔐 Entrar al Panel CRM (con PIN)</a>
+            <a href="../admin.html" target="_blank" rel="noopener" class="btn-outline-dark">🔐 Abrir Panel CRM</a>
           </div>
         </div>
       </section>

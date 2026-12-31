@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin.css?v=20261231d">
 </head>
 <body>
   <!-- Pantalla de acceso por PIN -->
@@ -21,7 +21,7 @@
     <div class="lock-card">
       <img src="assets/brand/alegorias-logo-positivo.png" alt="Alegorías" class="lock-logo">
       <h1>Panel Privado &amp; CRM</h1>
-      <p class="lock-sub">Ingresa el PIN de administrador para gestionar catálogo, pedidos y conversiones Meta.</p>
+      <p class="lock-sub">Ingresa tu PIN privado para gestionar pedidos, entregas y catálogo de Alegorías.</p>
       <form id="loginForm">
         <div class="form-group">
           <label for="pinInput">PIN de acceso</label>
@@ -54,8 +54,8 @@
       <div class="tabs-inner">
         <button type="button" class="tab-btn active" data-tab="orders">Pedidos CRM <span id="pendingBadge" class="status-pill status-warn" style="margin-left:4px;">0</span></button>
         <button type="button" class="tab-btn" data-tab="catalog">Catálogo</button>
-        <button type="button" class="tab-btn" data-tab="conjuntos">Conjuntos &amp; Banners</button>
-        <button type="button" class="tab-btn" data-tab="insights">Ventas &amp; Meta Insights</button>
+        <button type="button" class="tab-btn hidden" data-tab="conjuntos">Conjuntos &amp; Banners</button>
+        <button type="button" class="tab-btn hidden" data-tab="insights">Ventas &amp; Meta Insights</button>
       </div>
     </nav>
 
@@ -130,8 +130,8 @@
             </button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;background:#FFF9F0;border:1px solid var(--gold);padding:6px 10px;border-radius:8px;cursor:pointer;" title="Actívalo cuando estés manipulando pedidos de prueba para no enviar conversiones falsas al Pixel de Meta">
-              <input type="checkbox" id="practiceModeChk"> Modo práctica (no enviar CAPI)
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;background:#FFF9F0;border:1px solid var(--gold);padding:6px 10px;border-radius:8px;cursor:pointer;" title="Actívalo cuando estés probando pedidos ficticios para no mezclar pruebas con ventas reales">
+              <input type="checkbox" id="practiceModeChk"> Modo prueba (sin contar ventas)
             </label>
             <button type="button" id="newManualOrderBtn" class="btn-primary">+ Pedido manual</button>
           </div>
@@ -607,7 +607,7 @@
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/config.js?v=20261231d"></script>
+  <script src="js/admin.js?v=20261231d"></script>
 </body>
 </html>

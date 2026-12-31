@@ -3,6 +3,7 @@
 
   const CFG = window.ALEGORIAS_CONFIG;
   const SESSION_KEY = 'alegorias_admin_session_v1';
+  const IS_AGENCY_MODE = new URLSearchParams(window.location.search).get('agencia') === '1';
 
   const ORDER_STATUSES = [
     'Nuevo',
@@ -843,15 +844,24 @@
     // Vista Entregados & Remarketing
     const deliveredOnly = completedOrders.filter((o) => o.status === 'Entregado');
     const deliveredRev = deliveredOnly.reduce((s, o) => s + Number(o.total || 0), 0);
-    calloutEl.innerHTML = `
-      <div class="remarketing-bar">
-        <div>
-          <strong style="color:var(--forest-dark);">📣 Remarketing de Clientes Entregados (${deliveredOnly.length} pedidos · ${money(deliveredRev)})</strong>
-          <div style="font-size:0.78rem;color:var(--muted);">Envía seguimiento post-entrega por WhatsApp o exporta la lista para crear un Público Personalizado / Similar en Meta Ads.</div>
+    calloutEl.innerHTML = IS_AGENCY_MODE
+      ? `
+        <div class="remarketing-bar">
+          <div>
+            <strong style="color:var(--forest-dark);">📣 Remarketing de Clientes Entregados (${deliveredOnly.length} pedidos · ${money(deliveredRev)})</strong>
+            <div style="font-size:0.78rem;color:var(--muted);">Envía seguimiento post-entrega por WhatsApp o exporta la lista para crear un Público Personalizado / Similar en Meta Ads.</div>
+          </div>
+          <button type="button" id="exportAudienceBtn" class="btn-primary" style="padding:8px 14px;">Exportar Audiencia Meta CSV</button>
         </div>
-        <button type="button" id="exportAudienceBtn" class="btn-primary" style="padding:8px 14px;">Exportar Audiencia Meta CSV</button>
-      </div>
-    `;
+      `
+      : `
+        <div class="remarketing-bar">
+          <div>
+            <strong style="color:var(--forest-dark);">💐 Clientes Entregados (${deliveredOnly.length} pedidos · ${money(deliveredRev)})</strong>
+            <div style="font-size:0.78rem;color:var(--muted);">Historial de arreglos ya entregados. Usa el botón de WhatsApp en cada tarjeta para saludar o reactivar clientes en fechas especiales.</div>
+          </div>
+        </div>
+      `;
     const expBtn = document.getElementById('exportAudienceBtn');
     if (expBtn) expBtn.addEventListener('click', () => exportMetaAudienceCsv(deliveredOnly));
 
@@ -1779,6 +1789,11 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (IS_AGENCY_MODE) {
+      document.querySelectorAll('.tab-btn[data-tab="conjuntos"], .tab-btn[data-tab="insights"]').forEach((btn) => {
+        btn.classList.remove('hidden');
+      });
+    }
     bindEvents();
     const session = getSavedSession();
     if (session) {
