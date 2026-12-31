@@ -1287,6 +1287,7 @@ function recordConfirmedPurchaseOnce_(order, skipCapi) {
   } else if (pixelId && accessToken) {
     statusSync = sendMetaCapiPurchase_(pixelId, accessToken, {
       eventId: eventId,
+      orderId: order.order_id,
       eventTime: eventTime,
       value: Number(order.total || 0),
       currency: DEFAULTS.CURRENCY,
@@ -1370,7 +1371,7 @@ function sendMetaCapiPurchase_(pixelId, accessToken, evt) {
     if (evt.fbc) {
       userData.fbc = evt.fbc;
     } else if (evt.fbclid) {
-      userData.fbc = 'fb.1.' + evt.eventTime + '.' + evt.fbclid;
+      userData.fbc = 'fb.1.' + (evt.eventTime * 1000) + '.' + evt.fbclid;
     }
     if (evt.userAgent) userData.client_user_agent = evt.userAgent;
     const customData = {
@@ -1380,6 +1381,9 @@ function sendMetaCapiPurchase_(pixelId, accessToken, evt) {
       content_type: 'product',
       num_items: evt.numItems,
     };
+    if (evt.orderId) {
+      customData.order_id = String(evt.orderId);
+    }
     if (evt.contents && evt.contents.length) {
       customData.contents = evt.contents;
     }

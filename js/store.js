@@ -758,13 +758,14 @@
       const order = data.order;
       const verifiedItems = data.verified_items || [];
 
-      trackPixel('Purchase', {
+      // Disparamos Lead (pedido solicitado sin confirmar pago aún); Purchase (Comprar) se envía solo vía Meta CAPI al confirmarse en el CRM.
+      trackPixel('Lead', {
         content_ids: verifiedItems.map((i) => i.id),
         content_type: 'product',
         num_items: verifiedItems.reduce((s, i) => s + i.qty, 0),
         value: Number(order.total),
         currency: CFG.CURRENCY,
-      }, order.event_id);
+      }, 'lead_' + order.event_id);
 
       state.cart = [];
       saveJson(CART_KEY, []);
