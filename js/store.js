@@ -706,9 +706,16 @@
     const address = document.getElementById('customerAddress').value.trim();
     const notes = document.getElementById('orderNotes').value.trim();
     const paymentMethod = getSelectedPaymentMethod();
+    const acceptTerms = Boolean(document.getElementById('acceptTermsChk') && document.getElementById('acceptTermsChk').checked);
 
     if (!customerName || !phone || !recipientName || !recipientPhone || !zone || !address) {
       errEl.textContent = 'Por favor completa tus datos, los del destinatario (Para y teléfono), zona y dirección.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    if (!acceptTerms) {
+      errEl.textContent = 'Debes aceptar los Términos y Condiciones (anticipos no reembolsables) y la Política de Privacidad para continuar.';
       errEl.classList.remove('hidden');
       return;
     }
@@ -825,6 +832,28 @@
     `;
   }
 
+  function openLegalModal(type) {
+    const titleEl = document.getElementById('legalModalTitle');
+    const bodyEl = document.getElementById('legalModalBody');
+    if (type === 'privacy') {
+      titleEl.textContent = 'Política de Privacidad';
+      bodyEl.innerHTML = `
+        <p><strong>1. Datos recopilados:</strong> Recopilamos únicamente nombre y teléfono del comprador, datos del destinatario, zona y dirección en Managua, dedicatoria y método de pago para coordinar y entregar tu arreglo. No almacenamos tarjetas ni contraseñas bancarias.</p>
+        <p><strong>2. Medición y cookies:</strong> Usamos <code>localStorage</code> y <strong>Meta Pixel / API de Conversiones</strong> para medir pedidos y atribución publicitaria; los datos de contacto para medición se protegen mediante cifrado hash SHA-256.</p>
+        <p><strong>3. Derechos:</strong> No vendemos tus datos a terceros. Puedes solicitar actualización o eliminación escribiéndonos por WhatsApp o en Camino de Oriente, Edificio E módulo 3B.</p>
+      `;
+    } else {
+      titleEl.textContent = 'Términos y Condiciones';
+      bodyEl.innerHTML = `
+        <p><strong>1. No reembolso de anticipos ni pagos:</strong> Al tratarse de flores frescas y productos perecederos elaborados bajo pedido, <strong>todo anticipo (incluyendo el 50% en efectivo contra entrega) y todo pago por transferencia, KASH o Poket NO es reembolsable</strong> una vez confirmado el pedido.</p>
+        <p><strong>2. Sustituciones naturales:</strong> Alegorías podrá sustituir flores o follajes por opciones equivalentes de igual o superior calidad manteniendo la paleta y estética del arreglo, sin lugar a devolución.</p>
+        <p><strong>3. Entregas y exoneración:</strong> El cliente es responsable de la exactitud de la dirección y disponibilidad de quien recibe (espera máx. 15 min; un segundo envío conlleva costo de flete adicional). Alegorías queda exonerada de responsabilidad por caso fortuito, fuerza mayor, clima, tráfico, datos erróneos o manipulación posterior tras la entrega.</p>
+        <p><a href="terminos.html" target="_blank" rel="noopener" style="color:var(--forest);font-weight:700;">Leer documento legal completo →</a></p>
+      `;
+    }
+    document.getElementById('legalModal').classList.remove('hidden');
+  }
+
   /* ===========================
    *  EVENTOS UI & ARRANQUE
    * =========================== */
@@ -919,6 +948,11 @@
     }
 
     document.addEventListener('click', (e) => {
+      const legalBtn = e.target.closest('[data-open-legal]');
+      if (legalBtn) {
+        openLegalModal(legalBtn.dataset.openLegal);
+        return;
+      }
       const switchBtn = e.target.closest('[data-switch-collection], .collection-tab');
       if (switchBtn) {
         const col = switchBtn.dataset.switchCollection || switchBtn.dataset.collection || 'regular';

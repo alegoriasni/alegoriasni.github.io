@@ -6,6 +6,11 @@ window.ALEGORIAS_CONFIG = {
   WHATSAPP_NUMBER: '50577202929',
   WHATSAPP_DISPLAY: '7720-2929',
   INSTAGRAM_HANDLE: '@alegoriasni',
+  SOCIAL_LINKS: {
+    facebook: 'https://www.facebook.com/share/1FfzZXo87W/?mibextid=wwXIfr',
+    instagram: 'https://www.instagram.com/alegoriasni/',
+    tiktok: 'https://www.tiktok.com/@alegoriasni',
+  },
   BUSINESS_HOURS: 'Lunes a Domingo · 8:00 AM – 5:00 PM',
   STORE_ADDRESS: 'Managua, Camino de Oriente, Edificio E módulo 3B (a la par del Restaurante La Sazón de las Lugo)',
   STORE_MAPS_URL: 'https://share.google/gS7eGVCbaU2DLX20p',
