@@ -113,26 +113,45 @@
 
       <!-- TAB 2: PEDIDOS CRM -->
       <section id="tab-orders" class="hidden">
-        <div class="toolbar">
-          <div class="chips-row" id="orderStatusFilters">
-            <button type="button" class="chip active" data-status="all">Todos</button>
-            <button type="button" class="chip" data-status="Nuevo">Nuevo</button>
-            <button type="button" class="chip" data-status="Esperando comprobante">Esperando comprobante</button>
-            <button type="button" class="chip" data-status="Confirmado (Pagado / 50%)">Confirmado (50%/100%)</button>
-            <button type="button" class="chip" data-status="En preparación">En preparación</button>
-            <button type="button" class="chip" data-status="En ruta">En ruta</button>
-            <button type="button" class="chip" data-status="Entregado">Entregado</button>
-            <button type="button" class="chip" data-status="Cancelado">Cancelado</button>
+        <div class="crm-subnav">
+          <div class="crm-view-tabs" id="crmViewTabs" role="tablist">
+            <button type="button" class="crm-view-btn active" data-crm-view="funnel">
+              Funnel Activo <span class="crm-pill-count" id="countFunnel">0</span>
+            </button>
+            <button type="button" class="crm-view-btn" data-crm-view="followup">
+              Dar Seguimiento <span class="crm-pill-count alert" id="countFollowup">0</span>
+            </button>
+            <button type="button" class="crm-view-btn" data-crm-view="completed">
+              Completados &amp; Historial <span class="crm-pill-count" id="countCompleted">0</span>
+            </button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input type="search" id="orderSearch" class="form-control" style="max-width:240px;" placeholder="Buscar pedido, cliente o teléfono...">
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;background:#FFF9F0;border:1px solid var(--gold);padding:6px 10px;border-radius:8px;cursor:pointer;" title="Actívalo cuando estés manipulando pedidos de prueba para no enviar conversiones falsas al Pixel de Meta">
               <input type="checkbox" id="practiceModeChk"> Modo práctica (no enviar CAPI)
             </label>
             <button type="button" id="newManualOrderBtn" class="btn-primary">+ Pedido manual</button>
           </div>
         </div>
-        <div id="ordersList" class="orders-list"></div>
+
+        <div class="crm-date-bar">
+          <div class="chips-row" id="crmDateChips">
+            <button type="button" class="chip active" data-date-preset="all">Todos</button>
+            <button type="button" class="chip" data-date-preset="today">Hoy</button>
+            <button type="button" class="chip" data-date-preset="yesterday">Ayer</button>
+            <button type="button" class="chip" data-date-preset="7d">7 días</button>
+            <button type="button" class="chip" data-date-preset="month">Este mes</button>
+          </div>
+          <div class="date-range-inputs">
+            <span>Desde</span>
+            <input type="date" id="crmDateFrom" class="date-input-sm">
+            <span>Hasta</span>
+            <input type="date" id="crmDateTo" class="date-input-sm">
+            <input type="search" id="orderSearch" class="form-control" style="max-width:230px;padding:6px 10px;font-size:0.82rem;" placeholder="Buscar #pedido, cliente, zona...">
+          </div>
+        </div>
+
+        <div id="crmStageFilterBar" class="chips-row hidden" style="margin-bottom:12px;"></div>
+        <div id="ordersList"></div>
       </section>
 
       <!-- TAB 3: VENTAS & META INSIGHTS -->

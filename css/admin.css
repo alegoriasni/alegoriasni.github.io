@@ -484,6 +484,201 @@ th {
   border-bottom: 1px solid var(--border);
 }
 
+/* CRM Funnel, Date Filters & Follow-Up Badges */
+.crm-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.crm-view-tabs {
+  display: inline-flex;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.crm-view-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crm-view-btn.active {
+  background: var(--forest);
+  color: var(--white);
+}
+
+.crm-pill-count {
+  background: rgba(0, 0, 0, 0.12);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+}
+
+.crm-view-btn.active .crm-pill-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.crm-pill-count.alert {
+  background: #FDE8E8;
+  color: var(--danger);
+}
+
+.crm-date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.date-range-inputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.date-input-sm {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  background: var(--cream);
+}
+
+.funnel-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.funnel-col {
+  background: #F3ECE5;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+}
+
+.funnel-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 4px 8px;
+  border-bottom: 2px solid rgba(35, 76, 68, 0.14);
+}
+
+.funnel-col-title {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--forest-dark);
+}
+
+.funnel-col-meta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.funnel-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.crm-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: grid;
+  gap: 7px;
+  box-shadow: 0 2px 6px rgba(24, 55, 49, 0.05);
+}
+
+.crm-card.needs-followup {
+  border-left: 4px solid var(--gold);
+  background: #FFFCF7;
+}
+
+.crm-card.urgent-followup {
+  border-left: 4px solid var(--danger);
+  background: #FFF9F8;
+}
+
+.crm-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.followup-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.followup-tag.urgent {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.crm-advance-btn {
+  width: 100%;
+  background: var(--forest);
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.crm-advance-btn:hover:not(:disabled) {
+  background: var(--forest-soft);
+}
+
+.crm-quick-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .upload-preview {
   width: 140px;
   height: 140px;

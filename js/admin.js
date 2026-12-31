@@ -27,7 +27,11 @@
     catalogSearch: '',
     setFilter: 'all',
     selectedSkus: new Set(),
-    orderFilter: 'all',
+    crmView: 'funnel',
+    datePreset: 'all',
+    dateFrom: '',
+    dateTo: '',
+    completedFilter: 'all',
     orderSearch: '',
     editingExistingId: null,
     geminiDrafts: [],
@@ -476,8 +480,39 @@
   }
 
   /* ===========================
-   *  TAB 2: CRM DE PEDIDOS
+   *  TAB 2: CRM FUNNEL & SEGUIMIENTO
    * =========================== */
+
+  const FUNNEL_STAGES = [
+    {
+      key: 'pending',
+      title: '1. Por Cobrar / Confirmar',
+      statuses: ['Nuevo', 'Esperando comprobante'],
+      nextStatus: 'Confirmado (Pagado / 50%)',
+      nextLabel: '✓ Confirmar pago',
+    },
+    {
+      key: 'confirmed',
+      title: '2. Confirmado',
+      statuses: ['Confirmado (Pagado / 50%)'],
+      nextStatus: 'En preparación',
+      nextLabel: '💐 Pasar a preparación',
+    },
+    {
+      key: 'prep',
+      title: '3. En Preparación',
+      statuses: ['En preparación'],
+      nextStatus: 'En ruta',
+      nextLabel: '🛵 Enviar a ruta',
+    },
+    {
+      key: 'route',
+      title: '4. En Ruta',
+      statuses: ['En ruta'],
+      nextStatus: 'Entregado',
+      nextLabel: '🎉 Marcar Entregado',
+    },
+  ];
 
   function statusBadgeClass(st) {
     if (st === 'Cancelado') return 'status-out';
@@ -487,12 +522,116 @@
   }
 
   function paymentMethodLabel(m) {
-    if (m === 'efectivo_50') return 'Efectivo 50% anticipo';
-    if (m === 'poket') return 'Tarjeta Poket';
-    return 'Transferencia 100%';
+    if (m === 'efectivo_50') return 'Efectivo 50%';
+    if (m === 'poket') return 'Poket';
+    return 'Transf. 100%';
   }
 
-  function buildAdminWhatsappMessage(o, currentStatus) {
+  function parseOrderDate(dateStr) {
+    const d = new Date(dateStr);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function toYmdLocal(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatRelativeAge(d) {
+    if (!d) return '';
+    const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+    if (mins < 60) return `hace ${mins} min`;
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return `hace ${hrs} h`;
+    const days = Math.round(hrs / 24);
+    return `hace ${days} d`;
+  }
+
+  function evaluateFollowUp(o) {
+    if (o.status === 'Entregado' || o.status === 'Cancelado') {
+      return { needed: false, urgent: false, reason: '' };
+    }
+    const d = parseOrderDate(o.date);
+    const mins = d ? Math.max(0, (Date.now() - d.getTime()) / 60000) : 0;
+
+    if ((o.status === 'Nuevo' || o.status === 'Esperando comprobante') && mins >= 25) {
+      return {
+        needed: true,
+        urgent: mins >= 120,
+        reason: o.payment_method === 'poket'
+          ? 'Enviar link Poket / confirmar pago'
+          : 'Dar seguimiento: confirmar comprobante o anticipo',
+      };
+    }
+    if ((o.status === 'Confirmado (Pagado / 50%)' || o.status === 'En preparación') && mins >= 240) {
+      return {
+        needed: true,
+        urgent: mins >= 480,
+        reason: 'Revisar avance del taller / salida a entrega',
+      };
+    }
+    if (o.status === 'En ruta' && mins >= 180) {
+      return {
+        needed: true,
+        urgent: true,
+        reason: 'Confirmar si ya fue recibido',
+      };
+    }
+    if (o.payment_method === 'efectivo_50' && Number(o.remaining_balance || 0) > 0 && o.status === 'En ruta') {
+      return {
+        needed: true,
+        urgent: false,
+        reason: `Cobrar saldo contra entrega (${money(o.remaining_balance)})`,
+      };
+    }
+    return { needed: false, urgent: false, reason: '' };
+  }
+
+  function matchesDateAndSearch(o) {
+    const q = state.orderSearch.trim().toLowerCase();
+    if (q) {
+      const hay = [o.order_id, o.customer_name, o.phone, o.recipient_name, o.recipient_phone, o.zone, o.items_summary].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+
+    const d = parseOrderDate(o.date);
+    if (!d) return true;
+    const orderYmd = toYmdLocal(d);
+    const today = new Date();
+    const todayYmd = toYmdLocal(today);
+
+    if (state.datePreset === 'today') return orderYmd === todayYmd;
+    if (state.datePreset === 'yesterday') {
+      const yest = new Date(today);
+      yest.setDate(today.getDate() - 1);
+      return orderYmd === toYmdLocal(yest);
+    }
+    if (state.datePreset === '7d') {
+      const minD = new Date(today);
+      minD.setDate(today.getDate() - 6);
+      return orderYmd >= toYmdLocal(minD);
+    }
+    if (state.datePreset === 'month') {
+      return orderYmd.slice(0, 7) === todayYmd.slice(0, 7);
+    }
+    if (state.dateFrom && orderYmd < state.dateFrom) return false;
+    if (state.dateTo && orderYmd > state.dateTo) return false;
+    return true;
+  }
+
+  function buildAdminWhatsappMessage(o, currentStatus, followUp) {
+    const shortId = String(o.order_id).slice(-4);
+    if (followUp && followUp.needed && (currentStatus === 'Nuevo' || currentStatus === 'Esperando comprobante')) {
+      if (o.payment_method === 'poket') {
+        return `Hola ${o.customer_name}, te saluda *Alegorías Follajes & Flores*. Vimos tu pedido *#${shortId}* (${o.items_summary}) por ${money(o.total)}. ¿Deseas que te enviemos tu enlace de pago Poket para programarlo?`;
+      }
+      if (o.payment_method === 'efectivo_50') {
+        return `Hola ${o.customer_name}, te saluda *Alegorías Follajes & Flores*. Tenemos listo tu pedido *#${shortId}* para *${o.recipient_name || o.customer_name}*. Para iniciar preparación solo confirmamos el anticipo del 50% (${money(o.advance_required)}). ¿Deseas nuestras cuentas o prefieres link Poket?`;
+      }
+      return `Hola ${o.customer_name}, te saluda *Alegorías Follajes & Flores*. Seguimos atentos a tu comprobante del pedido *#${shortId}* (${money(o.total)}) para enviarlo a *${o.zone}*. ¡Cualquier duda estamos a la orden!`;
+    }
     const lines = [
       `Hola ${o.customer_name}, te saludamos de *Alegorías Follajes & Flores*.`,
       `Tu pedido *${o.order_id}* (${o.items_summary}) se encuentra en estado: *${currentStatus}*.`,
@@ -501,11 +640,9 @@
       lines.push(`Destinatario: ${o.recipient_name} (${o.recipient_phone || o.phone}) · Zona: ${o.zone}`);
     }
     if (o.payment_method === 'efectivo_50') {
-      lines.push(`Total arreglo: ${money(o.total)} | Anticipo 50%: ${money(o.advance_required)} | Saldo contra entrega: ${money(o.remaining_balance)}.`);
-    } else if (o.payment_method === 'poket' && currentStatus === 'Esperando comprobante') {
-      lines.push(`Total arreglo: ${money(o.total)}. En un momento te enviamos tu enlace de pago Poket (+ envío según zona).`);
+      lines.push(`Total: ${money(o.total)} | Anticipo 50%: ${money(o.advance_required)} | Saldo contra entrega: ${money(o.remaining_balance)}.`);
     } else {
-      lines.push(`Total arreglo: ${money(o.total)}.`);
+      lines.push(`Total: ${money(o.total)}.`);
     }
     return lines.join('\n');
   }
@@ -515,72 +652,140 @@
     return digits.length === 8 ? '505' + digits : digits;
   }
 
+  function renderCrmOrderCard(o, stageCfg, isCompact) {
+    const d = parseOrderDate(o.date);
+    const ageText = formatRelativeAge(d);
+    const follow = evaluateFollowUp(o);
+    const waMsg = buildAdminWhatsappMessage(o, o.status, follow);
+    const waHref = 'https://wa.me/' + normalizeWaPhone(o.phone) + '?text=' + encodeURIComponent(waMsg);
+    const shortId = String(o.order_id).replace(/^ALG-\d+-/, '#');
+    const cardClass = follow.needed
+      ? (follow.urgent ? 'crm-card urgent-followup' : 'crm-card needs-followup')
+      : 'crm-card';
+
+    return `
+      <article class="${cardClass}" data-order-id="${escapeHtml(o.order_id)}">
+        <div class="crm-card-top">
+          <div>
+            <strong>${escapeHtml(shortId)}</strong>
+            <span style="color:var(--muted);margin-left:4px;">${escapeHtml(ageText)}</span>
+          </div>
+          <span class="status-pill status-info">${escapeHtml(paymentMethodLabel(o.payment_method))}</span>
+        </div>
+
+        ${follow.needed ? `
+          <div class="followup-tag ${follow.urgent ? 'urgent' : ''}">
+            <span>${follow.urgent ? '🔴' : '🟡'} ${escapeHtml(follow.reason)}</span>
+          </div>
+        ` : ''}
+
+        <div style="font-size:0.84rem;">
+          <div><strong>De:</strong> ${escapeHtml(o.customer_name)} <span style="color:var(--muted);">(${escapeHtml(o.phone)})</span></div>
+          <div><strong>Para:</strong> ${escapeHtml(o.recipient_name || o.customer_name)} · <span style="color:var(--forest);font-weight:700;">${escapeHtml(o.zone)}</span></div>
+          ${!isCompact ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">${escapeHtml(o.address)}</div>` : ''}
+        </div>
+
+        <div style="background:var(--cream);padding:7px 9px;border-radius:8px;font-size:0.8rem;">
+          <div style="font-weight:700;">${escapeHtml(o.items_summary)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;">
+            <strong>${money(o.total)}</strong>
+            ${o.payment_method === 'efectivo_50' ? `
+              <span style="color:var(--warn);font-weight:700;font-size:0.74rem;">Ant: ${money(o.advance_required)} · Saldo: ${money(o.remaining_balance)}</span>
+            ` : ''}
+          </div>
+          ${o.notes ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:3px;">📝 ${escapeHtml(o.notes)}</div>` : ''}
+        </div>
+
+        ${stageCfg ? `
+          <button type="button" class="crm-advance-btn" data-quick-status="${escapeHtml(o.order_id)}" data-next-status="${escapeHtml(stageCfg.nextStatus)}">
+            ${escapeHtml(stageCfg.nextLabel)}
+          </button>
+        ` : ''}
+
+        <div class="crm-quick-row">
+          <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;" data-copy-wa="${escapeHtml(o.order_id)}">Copiar WA</button>
+          <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;">Abrir WA</a>
+          <select class="form-control" style="flex:1;min-width:130px;padding:4px 8px;font-size:0.76rem;" data-status-select="${escapeHtml(o.order_id)}">
+            ${ORDER_STATUSES.map((st) => `<option value="${escapeHtml(st)}" ${st === o.status ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+          </select>
+          <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;" data-save-order="${escapeHtml(o.order_id)}">OK</button>
+        </div>
+      </article>
+    `;
+  }
+
   function renderOrdersTab() {
     const listEl = document.getElementById('ordersList');
-    const q = state.orderSearch.trim().toLowerCase();
-    const list = state.orders.filter((o) => {
-      if (state.orderFilter !== 'all' && o.status !== state.orderFilter) return false;
-      if (!q) return true;
-      const hay = [o.order_id, o.customer_name, o.phone, o.recipient_name, o.recipient_phone, o.zone, o.items_summary].join(' ').toLowerCase();
-      return hay.includes(q);
+    const stageFilterBar = document.getElementById('crmStageFilterBar');
+    const filtered = state.orders.filter(matchesDateAndSearch);
+
+    const activeOrders = filtered.filter((o) => o.status !== 'Entregado' && o.status !== 'Cancelado');
+    const followUpOrders = activeOrders.filter((o) => evaluateFollowUp(o).needed);
+    const completedOrders = filtered.filter((o) => o.status === 'Entregado' || o.status === 'Cancelado');
+
+    document.getElementById('countFunnel').textContent = String(activeOrders.length);
+    document.getElementById('countFollowup').textContent = String(followUpOrders.length);
+    document.getElementById('countCompleted').textContent = String(completedOrders.length);
+
+    document.querySelectorAll('#crmViewTabs .crm-view-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.crmView === state.crmView);
     });
 
-    if (!list.length) {
-      listEl.innerHTML = '<div class="panel-card">No hay pedidos en este estado todavía.</div>';
+    if (state.crmView === 'funnel') {
+      stageFilterBar.classList.add('hidden');
+      listEl.className = 'funnel-board';
+      listEl.innerHTML = FUNNEL_STAGES.map((stage) => {
+        const stageOrders = activeOrders.filter((o) => stage.statuses.includes(o.status));
+        const stageTotal = stageOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+        return `
+          <div class="funnel-col">
+            <div class="funnel-col-head">
+              <span class="funnel-col-title">${escapeHtml(stage.title)}</span>
+              <span class="funnel-col-meta">${stageOrders.length} · ${money(stageTotal)}</span>
+            </div>
+            <div class="funnel-cards">
+              ${stageOrders.length
+                ? stageOrders.map((o) => renderCrmOrderCard(o, stage, true)).join('')
+                : '<div style="text-align:center;padding:24px 8px;color:var(--muted);font-size:0.8rem;">Sin pedidos en esta etapa</div>'}
+            </div>
+          </div>
+        `;
+      }).join('');
       return;
     }
 
-    listEl.innerHTML = list.map((o) => {
-      const waMsg = buildAdminWhatsappMessage(o, o.status);
-      const waHref = 'https://wa.me/' + normalizeWaPhone(o.phone) + '?text=' + encodeURIComponent(waMsg);
-      const utmText = o.utm_source
-        ? `${o.utm_source}${o.utm_campaign ? ' / ' + o.utm_campaign : ''}`
-        : 'Directo / Orgánico';
+    if (state.crmView === 'followup') {
+      stageFilterBar.classList.add('hidden');
+      listEl.className = 'orders-list';
+      if (!followUpOrders.length) {
+        listEl.innerHTML = '<div class="panel-card">🎉 ¡Todo al día! No hay pedidos atrasados pendientes de seguimiento en este rango de fecha.</div>';
+        return;
+      }
+      listEl.innerHTML = followUpOrders.map((o) => {
+        const stCfg = FUNNEL_STAGES.find((s) => s.statuses.includes(o.status));
+        return renderCrmOrderCard(o, stCfg, false);
+      }).join('');
+      return;
+    }
 
-      return `
-        <article class="order-card" data-order-id="${escapeHtml(o.order_id)}">
-          <div class="order-top">
-            <div>
-              <strong>${escapeHtml(o.order_id)}</strong>
-              <span style="font-size:0.78rem;color:var(--muted);margin-left:8px;">${escapeHtml(String(o.date).slice(0, 16).replace('T', ' '))}</span>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <span class="status-pill status-info">${escapeHtml(paymentMethodLabel(o.payment_method))}</span>
-              <span class="status-pill ${statusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
-            </div>
-          </div>
+    // Vista Completados & Cancelados
+    stageFilterBar.classList.remove('hidden');
+    stageFilterBar.innerHTML = [
+      `<button type="button" class="chip ${state.completedFilter === 'all' ? 'active' : ''}" data-comp-filter="all">Todos (${completedOrders.length})</button>`,
+      `<button type="button" class="chip ${state.completedFilter === 'Entregado' ? 'active' : ''}" data-comp-filter="Entregado">Entregados</button>`,
+      `<button type="button" class="chip ${state.completedFilter === 'Cancelado' ? 'active' : ''}" data-comp-filter="Cancelado">Cancelados</button>`,
+    ].join('');
 
-          <div class="order-grid">
-            <div>
-              <div><strong>De:</strong> ${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</div>
-              <div><strong>Para:</strong> ${escapeHtml(o.recipient_name || o.customer_name)} (${escapeHtml(o.recipient_phone || o.phone)})</div>
-              <div><strong>Zona:</strong> ${escapeHtml(o.zone)}</div>
-              <div><strong>Dirección:</strong> ${escapeHtml(o.address)}</div>
-            </div>
-            <div>
-              <div><strong>Arreglos:</strong> ${escapeHtml(o.items_summary)}</div>
-              <div><strong>Total:</strong> ${money(o.total)}</div>
-              ${o.payment_method === 'efectivo_50' ? `
-                <div style="color:var(--forest);font-weight:700;">
-                  Anticipo 50%: ${money(o.advance_required)} · Saldo entrega: ${money(o.remaining_balance)}
-                </div>
-              ` : `<div><strong>Pago requerido:</strong> ${money(o.advance_required)}</div>`}
-              <div style="font-size:0.78rem;color:var(--muted);">Atribución: ${escapeHtml(utmText)} ${o.fbclid ? '· fbclid' : ''}</div>
-              ${o.notes ? `<div style="font-size:0.8rem;margin-top:4px;"><strong>Nota:</strong> ${escapeHtml(o.notes)}</div>` : ''}
-            </div>
-          </div>
+    const shownCompleted = state.completedFilter === 'all'
+      ? completedOrders
+      : completedOrders.filter((o) => o.status === state.completedFilter);
 
-          <div class="order-controls">
-            <select class="form-control" style="max-width:250px;" data-status-select="${escapeHtml(o.order_id)}">
-              ${ORDER_STATUSES.map((st) => `<option value="${escapeHtml(st)}" ${st === o.status ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
-            </select>
-            <button type="button" class="btn-primary" style="padding:8px 12px;" data-save-order="${escapeHtml(o.order_id)}">Guardar estado</button>
-            <button type="button" class="btn-secondary" data-copy-wa="${escapeHtml(o.order_id)}">Copiar mensaje WhatsApp</button>
-            <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="btn-secondary">Abrir WhatsApp</a>
-          </div>
-        </article>
-      `;
-    }).join('');
+    listEl.className = 'orders-list';
+    if (!shownCompleted.length) {
+      listEl.innerHTML = '<div class="panel-card">No hay pedidos completados o cancelados en este rango de fechas.</div>';
+      return;
+    }
+    listEl.innerHTML = shownCompleted.map((o) => renderCrmOrderCard(o, null, false)).join('');
   }
 
   /* ===========================
@@ -1147,12 +1352,44 @@
       }
     });
 
-    document.getElementById('orderStatusFilters').addEventListener('click', (e) => {
-      const chip = e.target.closest('.chip');
+    document.getElementById('crmViewTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-crm-view]');
+      if (!btn) return;
+      state.crmView = btn.dataset.crmView;
+      renderOrdersTab();
+    });
+
+    document.getElementById('crmDateChips').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-date-preset]');
       if (!chip) return;
-      document.querySelectorAll('#orderStatusFilters .chip').forEach((c) => c.classList.remove('active'));
+      document.querySelectorAll('#crmDateChips .chip').forEach((c) => c.classList.remove('active'));
       chip.classList.add('active');
-      state.orderFilter = chip.dataset.status;
+      state.datePreset = chip.dataset.datePreset;
+      if (state.datePreset !== 'custom') {
+        document.getElementById('crmDateFrom').value = '';
+        document.getElementById('crmDateTo').value = '';
+        state.dateFrom = '';
+        state.dateTo = '';
+      }
+      renderOrdersTab();
+    });
+
+    ['crmDateFrom', 'crmDateTo'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => {
+        state.dateFrom = document.getElementById('crmDateFrom').value;
+        state.dateTo = document.getElementById('crmDateTo').value;
+        if (state.dateFrom || state.dateTo) {
+          state.datePreset = 'custom';
+          document.querySelectorAll('#crmDateChips .chip').forEach((c) => c.classList.remove('active'));
+        }
+        renderOrdersTab();
+      });
+    });
+
+    document.getElementById('crmStageFilterBar').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-comp-filter]');
+      if (!chip) return;
+      state.completedFilter = chip.dataset.compFilter;
       renderOrdersTab();
     });
 
@@ -1161,27 +1398,38 @@
       renderOrdersTab();
     });
 
+    async function applyOrderStatusChange(orderId, nextStatus, triggerBtn) {
+      const origText = triggerBtn.textContent;
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = '...';
+      const skipCapi = Boolean(document.getElementById('practiceModeChk') && document.getElementById('practiceModeChk').checked);
+      try {
+        const res = await apiPost('updateOrderStatus', { order_id: orderId, status: nextStatus, skip_capi: skipCapi });
+        const convNote = res.conversion && res.conversion.recorded
+          ? ` Conversión registrada (${res.conversion.status_sync}).`
+          : '';
+        showGlobalAlert(`Pedido ${orderId} movido a "${nextStatus}".${convNote}`, 'success');
+        await loadDashboard();
+      } catch (err) {
+        showGlobalAlert(err.message, 'error');
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
+    }
+
     document.getElementById('ordersList').addEventListener('click', async (e) => {
+      const quickBtn = e.target.closest('[data-quick-status]');
+      if (quickBtn) {
+        await applyOrderStatusChange(quickBtn.dataset.quickStatus, quickBtn.dataset.nextStatus, quickBtn);
+        return;
+      }
+
       const saveBtn = e.target.closest('[data-save-order]');
       if (saveBtn) {
         const orderId = saveBtn.dataset.saveOrder;
         const sel = document.querySelector(`[data-status-select="${CSS.escape(orderId)}"]`);
         const nextStatus = sel ? sel.value : '';
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Guardando...';
-        const skipCapi = Boolean(document.getElementById('practiceModeChk') && document.getElementById('practiceModeChk').checked);
-        try {
-          const res = await apiPost('updateOrderStatus', { order_id: orderId, status: nextStatus, skip_capi: skipCapi });
-          const convNote = res.conversion && res.conversion.recorded
-            ? ` Conversión registrada (${res.conversion.status_sync}).`
-            : '';
-          showGlobalAlert(`Pedido ${orderId} actualizado a "${nextStatus}".${convNote}`, 'success');
-          await loadDashboard();
-        } catch (err) {
-          showGlobalAlert(err.message, 'error');
-          saveBtn.disabled = false;
-          saveBtn.textContent = 'Guardar estado';
-        }
+        await applyOrderStatusChange(orderId, nextStatus, saveBtn);
         return;
       }
 
@@ -1192,7 +1440,7 @@
         const sel = document.querySelector(`[data-status-select="${CSS.escape(orderId)}"]`);
         const currentStatus = sel ? sel.value : (order ? order.status : '');
         if (!order) return;
-        const msg = buildAdminWhatsappMessage(order, currentStatus);
+        const msg = buildAdminWhatsappMessage(order, currentStatus, evaluateFollowUp(order));
         navigator.clipboard.writeText(msg).then(() => {
           showGlobalAlert(`Mensaje de WhatsApp copiado para ${orderId}.`, 'success');
         });
