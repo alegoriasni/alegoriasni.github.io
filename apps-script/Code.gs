@@ -194,6 +194,8 @@ function doPost(e) {
         return jsonResponse_(handleListGeminiModels_());
       case 'updateOrderStatus':
         return jsonResponse_(handleUpdateOrderStatus_(body));
+      case 'updateOrder':
+        return jsonResponse_(handleUpdateOrder_(body));
       case 'createManualOrder':
         return jsonResponse_(handleCreateManualOrder_(body));
       case 'exportConversionsCsv':
@@ -400,6 +402,7 @@ function handleCreateOrder_(body) {
       recipient_name: recipientName,
       recipient_phone: recipientPhone,
       meta_context_json: JSON.stringify(body.meta_context || {}),
+      discount: 0,
     };
 
     appendObjectRow_(TABS.PEDIDOS, rowObj);
@@ -1059,7 +1062,8 @@ function handleCreateManualOrder_(body) {
     });
 
     const deliveryFee = round2_(Math.max(0, Number(body.delivery_fee) || 0));
-    const total = round2_(subtotal + deliveryFee);
+    const discount = round2_(Math.max(0, Number(body.discount) || 0));
+    const total = round2_(Math.max(0, subtotal - discount + deliveryFee));
     let advanceRequired = total;
     let remainingBalance = 0;
     if (paymentMethod === 'efectivo_50') {
@@ -1072,9 +1076,7 @@ function handleCreateManualOrder_(body) {
     const orderId = 'ALG-' + Utilities.formatDate(now, 'America/Managua', 'yyyyMMdd') + '-' +
       String(Math.floor(1000 + Math.random() * 9000));
     const eventId = 'evt_' + orderId + '_' + Date.now();
-    const itemsSummary = verifiedItems.map(function (i) {
-      return i.qty + 'x ' + i.title + ' (C$' + i.line_total + ')';
-    }).join(', ');
+    const itemsSummary = buildItemsSummary_(verifiedItems, discount, deliveryFee);
 
     const rowObj = {
       order_id: orderId,
@@ -1103,6 +1105,7 @@ function handleCreateManualOrder_(body) {
       recipient_name: recipientName,
       recipient_phone: recipientPhone,
       meta_context_json: '{}',
+      discount: discount,
     };
 
     appendObjectRow_(TABS.PEDIDOS, rowObj);
@@ -1113,6 +1116,128 @@ function handleCreateManualOrder_(body) {
     }
 
     return { ok: true, order: rowObj, conversion: conversionResult };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function buildItemsSummary_(items, discount, deliveryFee) {
+  const parts = items.map(function (i) {
+    const prefix = i.is_extra ? 'Extra: ' : '';
+    return prefix + i.qty + 'x ' + i.title + ' (C$' + i.line_total + ')';
+  });
+  let summary = parts.join(', ');
+  if (discount > 0) summary += ' · Desc: -C$' + discount;
+  if (deliveryFee > 0) summary += ' · Envío: C$' + deliveryFee;
+  return summary;
+}
+
+/**
+ * Edita un pedido existente (cambios de arreglo, extras, envío, descuento, datos y estado).
+ */
+function handleUpdateOrder_(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const o = body.order || {};
+    const orderId = String(o.order_id || '').trim();
+    if (!orderId) throw new Error('order_id requerido.');
+
+    const ss = getSpreadsheet_();
+    const sheet = ss.getSheetByName(TABS.PEDIDOS);
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const rowIndex = findRowIndexByCol_(data, headers, 'order_id', orderId);
+    if (rowIndex === -1) throw new Error('Pedido no encontrado.');
+
+    const existing = rowToObject_(headers, data[rowIndex]);
+    const catalog = readSheetObjects_(TABS.CATALOGO).map(enrichCatalogItem_);
+    const catalogMap = {};
+    catalog.forEach(function (item) { catalogMap[item.id] = item; });
+
+    const itemsReq = Array.isArray(o.items) ? o.items : [];
+    if (itemsReq.length === 0) throw new Error('El pedido debe tener al menos un ítem.');
+
+    const resolvedItems = [];
+    let subtotal = 0;
+    itemsReq.forEach(function (reqItem) {
+      const qty = Math.max(1, Math.min(50, Math.floor(Number(reqItem.qty) || 1)));
+      if (reqItem.is_extra || reqItem.custom_title || String(reqItem.id) === 'EXTRA' || String(reqItem.id) === 'CUSTOM') {
+        const title = String(reqItem.title || reqItem.custom_title || 'Extra').trim();
+        const unitPrice = round2_(Math.max(0, Number(reqItem.unit_price) || 0));
+        const lineTotal = round2_(unitPrice * qty);
+        subtotal = round2_(subtotal + lineTotal);
+        resolvedItems.push({
+          id: String(reqItem.id || 'EXTRA'),
+          title: title,
+          qty: qty,
+          unit_price: unitPrice,
+          line_total: lineTotal,
+          is_extra: Boolean(reqItem.is_extra || String(reqItem.id) === 'EXTRA'),
+          poket_link: '',
+        });
+      } else {
+        const sku = catalogMap[String(reqItem.id || '').trim()];
+        const unitPrice = reqItem.unit_price !== undefined && Number(reqItem.unit_price) > 0
+          ? round2_(Number(reqItem.unit_price))
+          : (sku ? sku.priceNumeric : 0);
+        const title = String(reqItem.title || (sku ? sku.title : reqItem.id)).trim();
+        const lineTotal = round2_(unitPrice * qty);
+        subtotal = round2_(subtotal + lineTotal);
+        resolvedItems.push({
+          id: String(reqItem.id),
+          title: title,
+          qty: qty,
+          unit_price: unitPrice,
+          line_total: lineTotal,
+          poket_link: sku ? (sku.poket_link || '') : '',
+        });
+      }
+    });
+
+    const deliveryFee = round2_(Math.max(0, Number(o.delivery_fee) || 0));
+    const discount = round2_(Math.max(0, Number(o.discount) || 0));
+    const total = round2_(Math.max(0, subtotal - discount + deliveryFee));
+    const paymentMethod = String(o.payment_method || existing.payment_method || 'transferencia').trim();
+    let advanceRequired = total;
+    let remainingBalance = 0;
+    if (paymentMethod === 'efectivo_50') {
+      advanceRequired = round2_(total * 0.5);
+      remainingBalance = round2_(total - advanceRequired);
+    }
+
+    const nextStatus = String(o.status || existing.status || 'Nuevo').trim();
+    const updatedObj = Object.assign({}, existing, {
+      customer_name: String(o.customer_name || existing.customer_name).trim(),
+      phone: String(o.phone || existing.phone).trim(),
+      recipient_name: String(o.recipient_name || existing.recipient_name || o.customer_name).trim(),
+      recipient_phone: String(o.recipient_phone || existing.recipient_phone || o.phone).trim(),
+      zone: String(o.zone || existing.zone).trim(),
+      address: String(o.address || existing.address).trim(),
+      delivery_fee: deliveryFee,
+      discount: discount,
+      items_json: JSON.stringify(resolvedItems),
+      items_summary: buildItemsSummary_(resolvedItems, discount, deliveryFee),
+      subtotal: subtotal,
+      total: total,
+      payment_method: paymentMethod,
+      advance_required: advanceRequired,
+      remaining_balance: remainingBalance,
+      status: nextStatus,
+      notes: typeof o.notes === 'string' ? o.notes : (existing.notes || ''),
+    });
+
+    const rowValues = headers.map(function (h) {
+      return updatedObj.hasOwnProperty(h) ? updatedObj[h] : '';
+    });
+    sheet.getRange(rowIndex + 1, 1, 1, headers.length).setValues([rowValues]);
+
+    let conversionResult = { recorded: false };
+    if (CONFIRMED_STATUSES.indexOf(nextStatus) !== -1) {
+      conversionResult = recordConfirmedPurchaseOnce_(updatedObj, Boolean(body.skip_capi));
+    }
+
+    return { ok: true, order: updatedObj, conversion: conversionResult };
   } finally {
     lock.releaseLock();
   }

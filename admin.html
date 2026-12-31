@@ -40,6 +40,7 @@
         <div class="admin-brand">
           <img src="assets/brand/alegorias-logo-dorado.png" alt="Alegorías">
           <span class="admin-badge">CRM &amp; DPA Admin</span>
+          <button type="button" id="headerNewOrdersPill" class="notif-pill zero">🔔 0 nuevos</button>
         </div>
         <div class="header-btns">
           <button type="button" id="refreshAllBtn" class="btn-outline-light">Actualizar</button>
@@ -51,9 +52,9 @@
 
     <nav class="tabs-bar" aria-label="Secciones de administración">
       <div class="tabs-inner">
-        <button type="button" class="tab-btn active" data-tab="catalog">Catálogo</button>
+        <button type="button" class="tab-btn active" data-tab="orders">Pedidos CRM <span id="pendingBadge" class="status-pill status-warn" style="margin-left:4px;">0</span></button>
+        <button type="button" class="tab-btn" data-tab="catalog">Catálogo</button>
         <button type="button" class="tab-btn" data-tab="conjuntos">Conjuntos &amp; Banners</button>
-        <button type="button" class="tab-btn" data-tab="orders">Pedidos CRM <span id="pendingBadge" class="status-pill status-warn" style="margin-left:4px;">0</span></button>
         <button type="button" class="tab-btn" data-tab="insights">Ventas &amp; Meta Insights</button>
       </div>
     </nav>
@@ -62,7 +63,7 @@
       <div id="globalAlert" class="alert hidden"></div>
 
       <!-- TAB 1: CATÁLOGO -->
-      <section id="tab-catalog">
+      <section id="tab-catalog" class="hidden">
         <div class="toolbar">
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;">
             <input type="search" id="adminCatalogSearch" class="form-control" style="max-width:260px;" placeholder="Buscar SKU o arreglo...">
@@ -112,17 +113,20 @@
       </section>
 
       <!-- TAB 2: PEDIDOS CRM -->
-      <section id="tab-orders" class="hidden">
+      <section id="tab-orders">
         <div class="crm-subnav">
           <div class="crm-view-tabs" id="crmViewTabs" role="tablist">
-            <button type="button" class="crm-view-btn active" data-crm-view="funnel">
+            <button type="button" class="crm-view-btn active" data-crm-view="new">
+              Nuevos <span class="crm-pill-count" id="countNew">0</span>
+            </button>
+            <button type="button" class="crm-view-btn" data-crm-view="funnel">
               Funnel Activo <span class="crm-pill-count" id="countFunnel">0</span>
             </button>
             <button type="button" class="crm-view-btn" data-crm-view="followup">
               Dar Seguimiento <span class="crm-pill-count alert" id="countFollowup">0</span>
             </button>
             <button type="button" class="crm-view-btn" data-crm-view="completed">
-              Completados &amp; Historial <span class="crm-pill-count" id="countCompleted">0</span>
+              Entregados &amp; Remarketing <span class="crm-pill-count" id="countCompleted">0</span>
             </button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -150,6 +154,7 @@
           </div>
         </div>
 
+        <div id="crmNewCallout"></div>
         <div id="crmStageFilterBar" class="chips-row hidden" style="margin-bottom:12px;"></div>
         <div id="ordersList"></div>
       </section>
@@ -222,6 +227,98 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL EDITAR PEDIDO (CAMBIAR ARREGLOS, EXTRAS, ENVÍO, DESCUENTO) -->
+  <div id="orderEditModal" class="overlay hidden">
+    <div class="modal-box" style="max-width:650px;">
+      <div class="modal-head">
+        <h3 id="editOrderTitle" style="font-family:var(--font-serif);font-size:1.5rem;">Editar Pedido</h3>
+        <button type="button" id="closeOrderEditModal" class="btn-secondary">Cerrar</button>
+      </div>
+      <form id="orderEditForm">
+        <input type="hidden" id="editOrderId">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="editBuyerName">Comprador (De:)</label>
+            <input type="text" id="editBuyerName" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="editBuyerPhone">Teléfono comprador</label>
+            <input type="tel" id="editBuyerPhone" class="form-control" required>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="editRecipName">Destinatario (Para:)</label>
+            <input type="text" id="editRecipName" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="editRecipPhone">Teléfono destinatario</label>
+            <input type="tel" id="editRecipPhone" class="form-control" required>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="editZone">Zona en Managua</label>
+            <input type="text" id="editZone" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="editStatus">Estado del pedido</label>
+            <select id="editStatus" class="form-control"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editAddress">Dirección exacta</label>
+          <textarea id="editAddress" rows="2" class="form-control" required></textarea>
+        </div>
+
+        <div style="background:var(--cream);padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;">
+          <strong style="font-size:0.84rem;display:block;margin-bottom:8px;">Arreglos y Extras del pedido (edita cantidad o precio unitario)</strong>
+          <div id="editItemsList" style="display:grid;gap:8px;margin-bottom:10px;"></div>
+
+          <div style="display:grid;grid-template-columns:1fr 70px auto;gap:6px;align-items:center;margin-bottom:8px;">
+            <select id="editAddSkuSelect" class="form-control"></select>
+            <input type="number" id="editAddSkuQty" class="form-control" value="1" min="1">
+            <button type="button" id="editAddSkuBtn" class="btn-secondary">+ Arreglo</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 65px 95px auto;gap:6px;align-items:center;">
+            <input type="text" id="editExtraTitle" class="form-control" placeholder="Extra (ej. 2 milflores)">
+            <input type="number" id="editExtraQty" class="form-control" value="1" min="1">
+            <input type="number" id="editExtraPrice" class="form-control" placeholder="C$ c/u" min="0">
+            <button type="button" id="editAddExtraBtn" class="btn-secondary">+ Extra</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="editDeliveryFee">Costo envío (C$)</label>
+            <input type="number" id="editDeliveryFee" class="form-control" value="0" min="0" step="10">
+          </div>
+          <div class="form-group">
+            <label for="editDiscount">Descuento (C$)</label>
+            <input type="number" id="editDiscount" class="form-control" value="0" min="0" step="10">
+          </div>
+          <div class="form-group">
+            <label for="editPayMethod">Método de pago</label>
+            <select id="editPayMethod" class="form-control">
+              <option value="transferencia">Transferencia (100%)</option>
+              <option value="efectivo_50">Efectivo (50% ant.)</option>
+              <option value="poket">Tarjeta Poket</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="editFinancialPreview" style="background:var(--mint);padding:10px 12px;border-radius:10px;font-size:0.86rem;font-weight:700;color:var(--forest-dark);margin-bottom:12px;"></div>
+
+        <div class="form-group">
+          <label for="editNotes">Notas / Dedicatoria / Detalle de descuento</label>
+          <textarea id="editNotes" rows="2" class="form-control"></textarea>
+        </div>
+        <div id="editOrderError" class="alert alert-error hidden"></div>
+        <button type="submit" id="saveEditOrderBtn" class="btn-primary" style="width:100%;">Guardar cambios del pedido</button>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL PEDIDO MANUAL (WHATSAPP DIRECTO / TIENDA) -->
@@ -306,25 +403,29 @@
             <button type="button" id="manAddSkuBtn" class="btn-secondary">+ Agregar</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 105px auto;gap:8px;align-items:center;margin-bottom:8px;">
-            <input type="text" id="manCustomTitle" class="form-control" placeholder="O arreglo personalizado (ej. Ramo 50 rosas)">
+            <input type="text" id="manCustomTitle" class="form-control" placeholder="O extra / personalizado (ej. 2 milflores)">
             <input type="number" id="manCustomPrice" class="form-control" placeholder="C$" min="1">
-            <button type="button" id="manAddCustomBtn" class="btn-secondary">+ A medida</button>
+            <button type="button" id="manAddCustomBtn" class="btn-secondary">+ Extra</button>
           </div>
           <div id="manItemsList" style="display:grid;gap:6px;font-size:0.82rem;"></div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="manDiscount">Descuento (C$)</label>
+            <input type="number" id="manDiscount" class="form-control" value="0" min="0" step="10">
+          </div>
           <div class="form-group">
             <label for="manPayMethod">Método de pago</label>
             <select id="manPayMethod" class="form-control">
-              <option value="transferencia">Transferencia bancaria (100%)</option>
-              <option value="efectivo_50">Efectivo contra entrega (50% anticipo)</option>
+              <option value="transferencia">Transferencia (100%)</option>
+              <option value="efectivo_50">Efectivo (50% ant.)</option>
               <option value="poket">Tarjeta Poket</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Resumen financiero</label>
-            <div id="manFinancialPreview" style="font-size:0.82rem;padding:8px 10px;background:var(--mint);border-radius:8px;font-weight:700;">Total: C$ 0</div>
+            <label>Resumen</label>
+            <div id="manFinancialPreview" style="font-size:0.78rem;padding:8px 10px;background:var(--mint);border-radius:8px;font-weight:700;">Total: C$ 0</div>
           </div>
         </div>
 

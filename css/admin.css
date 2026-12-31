@@ -679,6 +679,60 @@ th {
   flex-wrap: wrap;
 }
 
+.notif-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--gold);
+  color: var(--forest-dark);
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(249, 162, 67, 0.35);
+}
+
+.notif-pill.zero {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--mint);
+  box-shadow: none;
+}
+
+.crm-callout {
+  background: linear-gradient(135deg, #FFF8EC 0%, #FDF2DF 100%);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--forest-dark);
+}
+
+.remarketing-bar {
+  background: linear-gradient(135deg, #ECFDF3 0%, #DAF2E5 100%);
+  border: 1.5px solid #9BD8B6;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.crm-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+}
+
 .upload-preview {
   width: 140px;
   height: 140px;

@@ -23,11 +23,11 @@
     conjuntos: [],
     insights: {},
     configStatus: {},
-    activeTab: 'catalog',
+    activeTab: 'orders',
     catalogSearch: '',
     setFilter: 'all',
     selectedSkus: new Set(),
-    crmView: 'funnel',
+    crmView: 'new',
     datePreset: 'all',
     dateFrom: '',
     dateTo: '',
@@ -36,6 +36,7 @@
     editingExistingId: null,
     geminiDrafts: [],
     manualItems: [],
+    editItems: [],
   };
 
   /* ===========================
@@ -703,9 +704,13 @@
         ` : ''}
 
         <div class="crm-quick-row">
+          <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;" data-edit-order="${escapeHtml(o.order_id)}">✏️ Editar</button>
           <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;" data-copy-wa="${escapeHtml(o.order_id)}">Copiar WA</button>
           <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;">Abrir WA</a>
-          <select class="form-control" style="flex:1;min-width:130px;padding:4px 8px;font-size:0.76rem;" data-status-select="${escapeHtml(o.order_id)}">
+          ${o.status === 'Entregado' ? `
+            <a href="${escapeHtml(buildRemarketingWaHref(o, 'reactivate'))}" target="_blank" rel="noopener" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;border-color:#9BD8B6;background:#ECFDF3;color:var(--success);">💬 Remarketing</a>
+          ` : ''}
+          <select class="form-control" style="flex:1;min-width:120px;padding:4px 8px;font-size:0.76rem;" data-status-select="${escapeHtml(o.order_id)}">
             ${ORDER_STATUSES.map((st) => `<option value="${escapeHtml(st)}" ${st === o.status ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
           </select>
           <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;" data-save-order="${escapeHtml(o.order_id)}">OK</button>
@@ -714,15 +719,59 @@
     `;
   }
 
+  function buildRemarketingWaHref(o, kind) {
+    const recipient = o.recipient_name || 'tu ser querido';
+    const text = kind === 'thanks'
+      ? `Hola ${o.customer_name}, te saluda *Alegorías Follajes & Flores*. Esperamos que a ${recipient} le haya encantado su arreglo 🌸. ¡Gracias por tu preferencia! Cuando necesites otro detalle especial en Managua, estamos a la orden.`
+      : `Hola ${o.customer_name}, te saluda *Alegorías Follajes & Flores* 💐. Esta semana tenemos flores frescas y arreglos nuevos disponibles en Managua. Por ser cliente de Alegorías te damos atención prioritaria hoy.`;
+    return 'https://wa.me/' + normalizeWaPhone(o.phone) + '?text=' + encodeURIComponent(text);
+  }
+
+  function exportMetaAudienceCsv(deliveredOrders) {
+    const seen = new Set();
+    const rows = ['fn,ln,phone,ct,country,value'];
+    deliveredOrders.forEach((o) => {
+      const phone = normalizeWaPhone(o.phone);
+      if (!phone || seen.has(phone)) return;
+      seen.add(phone);
+      const parts = String(o.customer_name || '').trim().split(/\s+/).filter(Boolean);
+      const fn = (parts[0] || '').replace(/,/g, '');
+      const ln = (parts.length > 1 ? parts[parts.length - 1] : '').replace(/,/g, '');
+      rows.push([fn, ln, phone, 'Managua', 'NI', Number(o.total || 0)].join(','));
+    });
+    const csv = rows.join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'alegorias-audiencia-entregados-meta.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showGlobalAlert(`Audiencia CSV exportada (${seen.size} clientes únicos para Meta Ads).`, 'success');
+  }
+
   function renderOrdersTab() {
     const listEl = document.getElementById('ordersList');
     const stageFilterBar = document.getElementById('crmStageFilterBar');
+    const calloutEl = document.getElementById('crmNewCallout');
     const filtered = state.orders.filter(matchesDateAndSearch);
 
+    const allNewTotal = state.orders.filter((o) => o.status === 'Nuevo' || o.status === 'Esperando comprobante').length;
+    const pureNewCount = state.orders.filter((o) => o.status === 'Nuevo').length;
+    const headerPill = document.getElementById('headerNewOrdersPill');
+    if (headerPill) {
+      headerPill.textContent = allNewTotal > 0 ? `🔔 ${allNewTotal} por atender (${pureNewCount} nuevos)` : '✓ 0 pendientes';
+      headerPill.classList.toggle('zero', allNewTotal === 0);
+    }
+
+    const newOrders = filtered.filter((o) => o.status === 'Nuevo' || o.status === 'Esperando comprobante');
     const activeOrders = filtered.filter((o) => o.status !== 'Entregado' && o.status !== 'Cancelado');
     const followUpOrders = activeOrders.filter((o) => evaluateFollowUp(o).needed);
     const completedOrders = filtered.filter((o) => o.status === 'Entregado' || o.status === 'Cancelado');
 
+    document.getElementById('countNew').textContent = String(newOrders.length);
     document.getElementById('countFunnel').textContent = String(activeOrders.length);
     document.getElementById('countFollowup').textContent = String(followUpOrders.length);
     document.getElementById('countCompleted').textContent = String(completedOrders.length);
@@ -730,6 +779,29 @@
     document.querySelectorAll('#crmViewTabs .crm-view-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.crmView === state.crmView);
     });
+
+    if (allNewTotal > 0 && state.crmView === 'new') {
+      calloutEl.innerHTML = `
+        <div class="crm-callout">
+          <span>🔔 <strong>Tienes ${allNewTotal} pedido(s) nuevo(s) / por confirmar.</strong> Revisa comprobante, agrega envío/extras si aplica con <em>✏️ Editar</em> y confirma para avanzar en el funnel.</span>
+          <button type="button" class="btn-secondary" data-jump-crm="funnel">Ver Funnel Completo →</button>
+        </div>
+      `;
+    } else {
+      calloutEl.innerHTML = '';
+    }
+
+    if (state.crmView === 'new') {
+      stageFilterBar.classList.add('hidden');
+      listEl.className = 'crm-cards-grid';
+      if (!newOrders.length) {
+        listEl.innerHTML = '<div class="panel-card" style="grid-column:1/-1;">🎉 No tienes pedidos nuevos sin atender en este rango de fecha.</div>';
+        return;
+      }
+      const stCfg = FUNNEL_STAGES[0];
+      listEl.innerHTML = newOrders.map((o) => renderCrmOrderCard(o, stCfg, false)).join('');
+      return;
+    }
 
     if (state.crmView === 'funnel') {
       stageFilterBar.classList.add('hidden');
@@ -756,9 +828,9 @@
 
     if (state.crmView === 'followup') {
       stageFilterBar.classList.add('hidden');
-      listEl.className = 'orders-list';
+      listEl.className = 'crm-cards-grid';
       if (!followUpOrders.length) {
-        listEl.innerHTML = '<div class="panel-card">🎉 ¡Todo al día! No hay pedidos atrasados pendientes de seguimiento en este rango de fecha.</div>';
+        listEl.innerHTML = '<div class="panel-card" style="grid-column:1/-1;">🎉 ¡Todo al día! No hay pedidos atrasados pendientes de seguimiento en este rango de fecha.</div>';
         return;
       }
       listEl.innerHTML = followUpOrders.map((o) => {
@@ -768,11 +840,25 @@
       return;
     }
 
-    // Vista Completados & Cancelados
+    // Vista Entregados & Remarketing
+    const deliveredOnly = completedOrders.filter((o) => o.status === 'Entregado');
+    const deliveredRev = deliveredOnly.reduce((s, o) => s + Number(o.total || 0), 0);
+    calloutEl.innerHTML = `
+      <div class="remarketing-bar">
+        <div>
+          <strong style="color:var(--forest-dark);">📣 Remarketing de Clientes Entregados (${deliveredOnly.length} pedidos · ${money(deliveredRev)})</strong>
+          <div style="font-size:0.78rem;color:var(--muted);">Envía seguimiento post-entrega por WhatsApp o exporta la lista para crear un Público Personalizado / Similar en Meta Ads.</div>
+        </div>
+        <button type="button" id="exportAudienceBtn" class="btn-primary" style="padding:8px 14px;">Exportar Audiencia Meta CSV</button>
+      </div>
+    `;
+    const expBtn = document.getElementById('exportAudienceBtn');
+    if (expBtn) expBtn.addEventListener('click', () => exportMetaAudienceCsv(deliveredOnly));
+
     stageFilterBar.classList.remove('hidden');
     stageFilterBar.innerHTML = [
       `<button type="button" class="chip ${state.completedFilter === 'all' ? 'active' : ''}" data-comp-filter="all">Todos (${completedOrders.length})</button>`,
-      `<button type="button" class="chip ${state.completedFilter === 'Entregado' ? 'active' : ''}" data-comp-filter="Entregado">Entregados</button>`,
+      `<button type="button" class="chip ${state.completedFilter === 'Entregado' ? 'active' : ''}" data-comp-filter="Entregado">Entregados (${deliveredOnly.length})</button>`,
       `<button type="button" class="chip ${state.completedFilter === 'Cancelado' ? 'active' : ''}" data-comp-filter="Cancelado">Cancelados</button>`,
     ].join('');
 
@@ -780,9 +866,9 @@
       ? completedOrders
       : completedOrders.filter((o) => o.status === state.completedFilter);
 
-    listEl.className = 'orders-list';
+    listEl.className = 'crm-cards-grid';
     if (!shownCompleted.length) {
-      listEl.innerHTML = '<div class="panel-card">No hay pedidos completados o cancelados en este rango de fechas.</div>';
+      listEl.innerHTML = '<div class="panel-card" style="grid-column:1/-1;">No hay pedidos completados o cancelados en este rango de fechas.</div>';
       return;
     }
     listEl.innerHTML = shownCompleted.map((o) => renderCrmOrderCard(o, null, false)).join('');
@@ -937,6 +1023,7 @@
     const listEl = document.getElementById('manItemsList');
     const prevEl = document.getElementById('manFinancialPreview');
     const deliv = Math.max(0, Number(document.getElementById('manDeliveryFee').value || 0));
+    const disc = Math.max(0, Number((document.getElementById('manDiscount') || {}).value || 0));
     const method = document.getElementById('manPayMethod').value;
 
     if (!state.manualItems.length) {
@@ -951,7 +1038,7 @@
     }
 
     const subtotal = state.manualItems.reduce((s, it) => s + it.unit_price * it.qty, 0);
-    const total = subtotal + deliv;
+    const total = Math.max(0, subtotal - disc + deliv);
     if (method === 'efectivo_50') {
       const adv = Math.round(total * 0.5 * 100) / 100;
       prevEl.textContent = `Total: ${money(total)} | Ant: ${money(adv)} | Saldo: ${money(total - adv)}`;
@@ -985,6 +1072,7 @@
         recipient_phone: document.getElementById('manRecipPhone').value.trim(),
         zone: document.getElementById('manZone').value.trim(),
         delivery_fee: Number(document.getElementById('manDeliveryFee').value || 0),
+        discount: Number((document.getElementById('manDiscount') || {}).value || 0),
         address: document.getElementById('manAddress').value.trim(),
         payment_method: document.getElementById('manPayMethod').value,
         notes: document.getElementById('manNotes').value.trim(),
@@ -1000,6 +1088,123 @@
     } finally {
       btn.disabled = false;
       btn.textContent = 'Guardar pedido en CRM';
+    }
+  }
+
+  /* ===========================
+   *  EDITAR PEDIDO (EXTRAS / ENVÍO / DESCUENTO)
+   * =========================== */
+
+  function openEditOrderModal(orderId) {
+    const o = state.orders.find((x) => x.order_id === orderId);
+    if (!o) return;
+    document.getElementById('editOrderError').classList.add('hidden');
+    document.getElementById('editOrderTitle').textContent = 'Editar Pedido ' + o.order_id;
+    document.getElementById('editOrderId').value = o.order_id;
+    document.getElementById('editBuyerName').value = o.customer_name || '';
+    document.getElementById('editBuyerPhone').value = o.phone || '';
+    document.getElementById('editRecipName').value = o.recipient_name || o.customer_name || '';
+    document.getElementById('editRecipPhone').value = o.recipient_phone || o.phone || '';
+    document.getElementById('editZone').value = o.zone || '';
+    document.getElementById('editAddress').value = o.address || '';
+    document.getElementById('editDeliveryFee').value = Number(o.delivery_fee || 0);
+    document.getElementById('editDiscount').value = Number(o.discount || 0);
+    document.getElementById('editPayMethod').value = o.payment_method || 'transferencia';
+    document.getElementById('editNotes').value = o.notes || '';
+
+    const stSel = document.getElementById('editStatus');
+    stSel.innerHTML = ORDER_STATUSES.map((s) => `<option value="${escapeHtml(s)}" ${s === o.status ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+    const skuSel = document.getElementById('editAddSkuSelect');
+    skuSel.innerHTML = state.catalog.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)} (${money(p.priceNumeric)})</option>`).join('');
+
+    let parsed = [];
+    try { parsed = JSON.parse(o.items_json || '[]'); } catch (_) { parsed = []; }
+    state.editItems = parsed.map((it) => ({
+      id: it.id || 'CUSTOM',
+      title: it.title || it.id || 'Arreglo',
+      qty: Math.max(1, Number(it.qty || 1)),
+      unit_price: Number(it.unit_price || 0),
+      is_extra: Boolean(it.is_extra || it.id === 'EXTRA'),
+    }));
+
+    renderEditOrderItems();
+    document.getElementById('orderEditModal').classList.remove('hidden');
+  }
+
+  function renderEditOrderItems() {
+    const listEl = document.getElementById('editItemsList');
+    const prevEl = document.getElementById('editFinancialPreview');
+
+    if (!state.editItems.length) {
+      listEl.innerHTML = '<div style="color:var(--danger);font-size:0.82rem;">Agrega al menos un arreglo o extra.</div>';
+    } else {
+      listEl.innerHTML = state.editItems.map((it, idx) => `
+        <div style="display:grid;grid-template-columns:1fr 68px 92px auto;gap:6px;align-items:center;background:#fff;padding:6px 8px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem;">
+          <input type="text" class="form-control" style="padding:5px 8px;font-size:0.8rem;" data-edit-item-title="${idx}" value="${escapeHtml(it.title)}">
+          <input type="number" class="form-control" style="padding:5px 6px;font-size:0.8rem;" data-edit-item-qty="${idx}" value="${it.qty}" min="1">
+          <input type="number" class="form-control" style="padding:5px 6px;font-size:0.8rem;" data-edit-item-price="${idx}" value="${it.unit_price}" min="0">
+          <button type="button" class="btn-secondary" style="padding:4px 8px;" data-remove-edit-item="${idx}">×</button>
+        </div>
+      `).join('');
+    }
+
+    const subtotal = state.editItems.reduce((s, it) => s + Number(it.unit_price || 0) * Number(it.qty || 1), 0);
+    const deliv = Math.max(0, Number(document.getElementById('editDeliveryFee').value || 0));
+    const disc = Math.max(0, Number(document.getElementById('editDiscount').value || 0));
+    const total = Math.max(0, subtotal - disc + deliv);
+    const method = document.getElementById('editPayMethod').value;
+    let extraTxt = '';
+    if (method === 'efectivo_50') {
+      const adv = Math.round(total * 0.5 * 100) / 100;
+      extraTxt = ` | Anticipo 50%: ${money(adv)} | Saldo: ${money(total - adv)}`;
+    }
+    prevEl.textContent = `Subtotal: ${money(subtotal)} − Desc: ${money(disc)} + Envío: ${money(deliv)} = Total: ${money(total)}${extraTxt}`;
+  }
+
+  async function handleSaveEditOrder(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('editOrderError');
+    errEl.classList.add('hidden');
+    if (!state.editItems.length) {
+      errEl.textContent = 'El pedido debe tener al menos un arreglo o extra.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const btn = document.getElementById('saveEditOrderBtn');
+    btn.disabled = true;
+    btn.textContent = 'Guardando cambios...';
+    const skipCapi = Boolean(document.getElementById('practiceModeChk') && document.getElementById('practiceModeChk').checked);
+
+    try {
+      const res = await apiPost('updateOrder', {
+        skip_capi: skipCapi,
+        order: {
+          order_id: document.getElementById('editOrderId').value,
+          customer_name: document.getElementById('editBuyerName').value.trim(),
+          phone: document.getElementById('editBuyerPhone').value.trim(),
+          recipient_name: document.getElementById('editRecipName').value.trim(),
+          recipient_phone: document.getElementById('editRecipPhone').value.trim(),
+          zone: document.getElementById('editZone').value.trim(),
+          address: document.getElementById('editAddress').value.trim(),
+          delivery_fee: Number(document.getElementById('editDeliveryFee').value || 0),
+          discount: Number(document.getElementById('editDiscount').value || 0),
+          payment_method: document.getElementById('editPayMethod').value,
+          status: document.getElementById('editStatus').value,
+          notes: document.getElementById('editNotes').value.trim(),
+          items: state.editItems,
+        },
+      });
+      document.getElementById('orderEditModal').classList.add('hidden');
+      showGlobalAlert(`Pedido ${res.order.order_id} actualizado (Total: ${money(res.order.total)}).`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar cambios del pedido';
     }
   }
 
@@ -1418,6 +1623,12 @@
     }
 
     document.getElementById('ordersList').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit-order]');
+      if (editBtn) {
+        openEditOrderModal(editBtn.dataset.editOrder);
+        return;
+      }
+
       const quickBtn = e.target.closest('[data-quick-status]');
       if (quickBtn) {
         await applyOrderStatusChange(quickBtn.dataset.quickStatus, quickBtn.dataset.nextStatus, quickBtn);
@@ -1482,8 +1693,72 @@
       }
     });
     document.getElementById('manDeliveryFee').addEventListener('input', renderManualItems);
+    document.getElementById('manDiscount').addEventListener('input', renderManualItems);
     document.getElementById('manPayMethod').addEventListener('change', renderManualItems);
     document.getElementById('manualOrderForm').addEventListener('submit', handleSaveManualOrder);
+
+    document.getElementById('headerNewOrdersPill').addEventListener('click', () => {
+      document.querySelector('.tab-btn[data-tab="orders"]').click();
+      state.crmView = 'new';
+      renderOrdersTab();
+    });
+
+    document.getElementById('crmNewCallout').addEventListener('click', (e) => {
+      const jump = e.target.closest('[data-jump-crm]');
+      if (jump) {
+        state.crmView = jump.dataset.jumpCrm;
+        renderOrdersTab();
+      }
+    });
+
+    document.getElementById('closeOrderEditModal').addEventListener('click', () => {
+      document.getElementById('orderEditModal').classList.add('hidden');
+    });
+    document.getElementById('editAddSkuBtn').addEventListener('click', () => {
+      const id = document.getElementById('editAddSkuSelect').value;
+      const qty = Math.max(1, Number(document.getElementById('editAddSkuQty').value || 1));
+      const p = state.catalog.find((x) => x.id === id);
+      if (!p) return;
+      state.editItems.push({ id: p.id, title: p.title, qty, unit_price: p.priceNumeric, is_extra: false });
+      renderEditOrderItems();
+    });
+    document.getElementById('editAddExtraBtn').addEventListener('click', () => {
+      const title = document.getElementById('editExtraTitle').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('editExtraQty').value || 1));
+      const price = Math.max(0, Number(document.getElementById('editExtraPrice').value || 0));
+      if (!title) return;
+      state.editItems.push({ id: 'EXTRA', title, qty, unit_price: price, is_extra: true });
+      document.getElementById('editExtraTitle').value = '';
+      document.getElementById('editExtraQty').value = '1';
+      document.getElementById('editExtraPrice').value = '';
+      renderEditOrderItems();
+    });
+    document.getElementById('editItemsList').addEventListener('input', (e) => {
+      const tIdx = e.target.dataset.editItemTitle;
+      const qIdx = e.target.dataset.editItemQty;
+      const pIdx = e.target.dataset.editItemPrice;
+      if (tIdx !== undefined && state.editItems[tIdx]) state.editItems[tIdx].title = e.target.value;
+      if (qIdx !== undefined && state.editItems[qIdx]) {
+        state.editItems[qIdx].qty = Math.max(1, Number(e.target.value || 1));
+        renderEditOrderItems();
+      }
+      if (pIdx !== undefined && state.editItems[pIdx]) {
+        state.editItems[pIdx].unit_price = Math.max(0, Number(e.target.value || 0));
+        renderEditOrderItems();
+      }
+    });
+    document.getElementById('editItemsList').addEventListener('click', (e) => {
+      const rem = e.target.closest('[data-remove-edit-item]');
+      if (rem) {
+        state.editItems.splice(Number(rem.dataset.removeEditItem), 1);
+        renderEditOrderItems();
+      }
+    });
+    ['editDeliveryFee', 'editDiscount', 'editPayMethod'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderEditOrderItems);
+      document.getElementById(id).addEventListener('change', renderEditOrderItems);
+    });
+    document.getElementById('orderEditForm').addEventListener('submit', handleSaveEditOrder);
 
     document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
     document.getElementById('testCapiBtn').addEventListener('click', async () => {
