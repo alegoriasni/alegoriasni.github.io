@@ -194,6 +194,8 @@ function doPost(e) {
         return jsonResponse_(handleListGeminiModels_());
       case 'updateOrderStatus':
         return jsonResponse_(handleUpdateOrderStatus_(body));
+      case 'createManualOrder':
+        return jsonResponse_(handleCreateManualOrder_(body));
       case 'exportConversionsCsv':
         return jsonResponse_(handleExportConversionsCsv_());
       case 'testMetaCapi':
@@ -983,7 +985,7 @@ function handleUpdateOrderStatus_(body) {
 
     let conversionResult = { recorded: false };
     if (CONFIRMED_STATUSES.indexOf(nextStatus) !== -1) {
-      conversionResult = recordConfirmedPurchaseOnce_(updatedOrder);
+      conversionResult = recordConfirmedPurchaseOnce_(updatedOrder, Boolean(body.skip_capi));
     }
 
     return {
@@ -997,11 +999,130 @@ function handleUpdateOrderStatus_(body) {
   }
 }
 
+function handleCreateManualOrder_(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const customerName = String(body.customer_name || '').trim();
+    const phone = String(body.phone || '').trim();
+    const recipientName = String(body.recipient_name || customerName).trim();
+    const recipientPhone = String(body.recipient_phone || phone).trim();
+    const address = String(body.address || '').trim();
+    const zone = String(body.zone || 'Managua (por coordinar)').trim();
+    const paymentMethod = String(body.payment_method || 'transferencia').trim();
+    const initialStatus = String(body.status || 'Nuevo').trim();
+    const channel = String(body.channel || 'whatsapp_directo').trim();
+    const notes = String(body.notes || '').trim();
+    const skipCapi = Boolean(body.skip_capi);
+    const itemsReq = Array.isArray(body.items) ? body.items : [];
+
+    if (!customerName || !phone || !address || itemsReq.length === 0) {
+      throw new Error('Completa cliente, teléfono, dirección y al menos un arreglo.');
+    }
+
+    const catalog = readSheetObjects_(TABS.CATALOGO).map(enrichCatalogItem_);
+    const catalogMap = {};
+    catalog.forEach(function (item) { catalogMap[item.id] = item; });
+
+    const verifiedItems = [];
+    let subtotal = 0;
+
+    itemsReq.forEach(function (reqItem) {
+      const qty = Math.max(1, Math.min(50, Math.floor(Number(reqItem.qty) || 1)));
+      if (reqItem.custom_title) {
+        const customPrice = round2_(Math.max(1, Number(reqItem.unit_price) || 0));
+        if (customPrice <= 0) throw new Error('Precio inválido en arreglo personalizado.');
+        const lineTotal = round2_(customPrice * qty);
+        subtotal = round2_(subtotal + lineTotal);
+        verifiedItems.push({
+          id: String(reqItem.id || 'CUSTOM'),
+          title: String(reqItem.custom_title).trim(),
+          qty: qty,
+          unit_price: customPrice,
+          line_total: lineTotal,
+          poket_link: '',
+        });
+      } else {
+        const sku = catalogMap[String(reqItem.id || '').trim()];
+        if (!sku) throw new Error('Producto no encontrado: ' + reqItem.id);
+        const lineTotal = round2_(sku.priceNumeric * qty);
+        subtotal = round2_(subtotal + lineTotal);
+        verifiedItems.push({
+          id: sku.id,
+          title: sku.title,
+          qty: qty,
+          unit_price: sku.priceNumeric,
+          line_total: lineTotal,
+          poket_link: sku.poket_link || '',
+        });
+      }
+    });
+
+    const deliveryFee = round2_(Math.max(0, Number(body.delivery_fee) || 0));
+    const total = round2_(subtotal + deliveryFee);
+    let advanceRequired = total;
+    let remainingBalance = 0;
+    if (paymentMethod === 'efectivo_50') {
+      advanceRequired = round2_(total * 0.5);
+      remainingBalance = round2_(total - advanceRequired);
+    }
+
+    const now = new Date();
+    const dateIso = Utilities.formatDate(now, 'America/Managua', "yyyy-MM-dd'T'HH:mm:ssXXX");
+    const orderId = 'ALG-' + Utilities.formatDate(now, 'America/Managua', 'yyyyMMdd') + '-' +
+      String(Math.floor(1000 + Math.random() * 9000));
+    const eventId = 'evt_' + orderId + '_' + Date.now();
+    const itemsSummary = verifiedItems.map(function (i) {
+      return i.qty + 'x ' + i.title + ' (C$' + i.line_total + ')';
+    }).join(', ');
+
+    const rowObj = {
+      order_id: orderId,
+      date: dateIso,
+      customer_name: customerName,
+      phone: phone,
+      address: address,
+      zone: zone,
+      delivery_fee: deliveryFee,
+      items_json: JSON.stringify(verifiedItems),
+      items_summary: itemsSummary,
+      subtotal: subtotal,
+      total: total,
+      payment_method: paymentMethod,
+      advance_required: advanceRequired,
+      remaining_balance: remainingBalance,
+      status: initialStatus,
+      utm_source: channel,
+      utm_medium: 'manual_crm',
+      utm_campaign: String(body.campaign || ''),
+      utm_content: '',
+      utm_term: '',
+      fbclid: '',
+      event_id: eventId,
+      notes: notes,
+      recipient_name: recipientName,
+      recipient_phone: recipientPhone,
+      meta_context_json: '{}',
+    };
+
+    appendObjectRow_(TABS.PEDIDOS, rowObj);
+
+    let conversionResult = { recorded: false };
+    if (CONFIRMED_STATUSES.indexOf(initialStatus) !== -1) {
+      conversionResult = recordConfirmedPurchaseOnce_(rowObj, skipCapi);
+    }
+
+    return { ok: true, order: rowObj, conversion: conversionResult };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /**
  * Registra la conversión Purchase en Eventos_Ads una sola vez por event_id
  * e incrementa sales_count y revenue_total en Catalogo de forma idempotente.
  */
-function recordConfirmedPurchaseOnce_(order) {
+function recordConfirmedPurchaseOnce_(order, skipCapi) {
   const eventId = String(order.event_id || '').trim();
   if (!eventId) return { recorded: false, reason: 'Sin event_id' };
 
@@ -1036,7 +1157,9 @@ function recordConfirmedPurchaseOnce_(order) {
   // Si existe META_ACCESS_TOKEN + META_PIXEL_ID en Script Properties, enviar a Meta CAPI
   const pixelId = getProp_('META_PIXEL_ID', '');
   const accessToken = getProp_('META_ACCESS_TOKEN', '');
-  if (pixelId && accessToken) {
+  if (skipCapi) {
+    statusSync = 'local_practice';
+  } else if (pixelId && accessToken) {
     statusSync = sendMetaCapiPurchase_(pixelId, accessToken, {
       eventId: eventId,
       eventTime: eventTime,

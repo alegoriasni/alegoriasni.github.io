@@ -31,6 +31,7 @@
     orderSearch: '',
     editingExistingId: null,
     geminiDrafts: [],
+    manualItems: [],
   };
 
   /* ===========================
@@ -709,6 +710,95 @@
   }
 
   /* ===========================
+   *  PEDIDO MANUAL CRM
+   * =========================== */
+
+  function openManualOrderModal() {
+    document.getElementById('manOrderError').classList.add('hidden');
+    document.getElementById('manualOrderForm').reset();
+    document.getElementById('manDeliveryFee').value = '0';
+    state.manualItems = [];
+
+    const sel = document.getElementById('manSkuSelect');
+    sel.innerHTML = state.catalog.map((p) =>
+      `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)} (${money(p.priceNumeric)})</option>`
+    ).join('');
+
+    renderManualItems();
+    document.getElementById('manualOrderModal').classList.remove('hidden');
+  }
+
+  function renderManualItems() {
+    const listEl = document.getElementById('manItemsList');
+    const prevEl = document.getElementById('manFinancialPreview');
+    const deliv = Math.max(0, Number(document.getElementById('manDeliveryFee').value || 0));
+    const method = document.getElementById('manPayMethod').value;
+
+    if (!state.manualItems.length) {
+      listEl.innerHTML = '<span style="color:var(--muted);">Aún no agregas arreglos al pedido.</span>';
+    } else {
+      listEl.innerHTML = state.manualItems.map((it, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 8px;border-radius:8px;border:1px solid var(--border);">
+          <span><strong>${it.qty}x</strong> ${escapeHtml(it.label)} (${money(it.unit_price * it.qty)})</span>
+          <button type="button" class="btn-secondary" style="padding:3px 8px;" data-remove-man-item="${idx}">Quitar</button>
+        </div>
+      `).join('');
+    }
+
+    const subtotal = state.manualItems.reduce((s, it) => s + it.unit_price * it.qty, 0);
+    const total = subtotal + deliv;
+    if (method === 'efectivo_50') {
+      const adv = Math.round(total * 0.5 * 100) / 100;
+      prevEl.textContent = `Total: ${money(total)} | Ant: ${money(adv)} | Saldo: ${money(total - adv)}`;
+    } else {
+      prevEl.textContent = `Total: ${money(total)} (Pago 100%)`;
+    }
+  }
+
+  async function handleSaveManualOrder(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('manOrderError');
+    errEl.classList.add('hidden');
+    if (!state.manualItems.length) {
+      errEl.textContent = 'Agrega al menos un arreglo del catálogo o personalizado.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const btn = document.getElementById('saveManualOrderBtn');
+    btn.disabled = true;
+    btn.textContent = 'Guardando pedido...';
+    const skipCapi = Boolean(document.getElementById('practiceModeChk') && document.getElementById('practiceModeChk').checked);
+
+    try {
+      const res = await apiPost('createManualOrder', {
+        channel: document.getElementById('manChannel').value,
+        status: document.getElementById('manStatus').value,
+        customer_name: document.getElementById('manBuyerName').value.trim(),
+        phone: document.getElementById('manBuyerPhone').value.trim(),
+        recipient_name: document.getElementById('manRecipName').value.trim(),
+        recipient_phone: document.getElementById('manRecipPhone').value.trim(),
+        zone: document.getElementById('manZone').value.trim(),
+        delivery_fee: Number(document.getElementById('manDeliveryFee').value || 0),
+        address: document.getElementById('manAddress').value.trim(),
+        payment_method: document.getElementById('manPayMethod').value,
+        notes: document.getElementById('manNotes').value.trim(),
+        items: state.manualItems,
+        skip_capi: skipCapi,
+      });
+      document.getElementById('manualOrderModal').classList.add('hidden');
+      showGlobalAlert(`Pedido manual ${res.order.order_id} creado en CRM.`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar pedido en CRM';
+    }
+  }
+
+  /* ===========================
    *  INGESTA MASIVA GEMINI IA
    * =========================== */
 
@@ -1079,10 +1169,11 @@
         const nextStatus = sel ? sel.value : '';
         saveBtn.disabled = true;
         saveBtn.textContent = 'Guardando...';
+        const skipCapi = Boolean(document.getElementById('practiceModeChk') && document.getElementById('practiceModeChk').checked);
         try {
-          const res = await apiPost('updateOrderStatus', { order_id: orderId, status: nextStatus });
+          const res = await apiPost('updateOrderStatus', { order_id: orderId, status: nextStatus, skip_capi: skipCapi });
           const convNote = res.conversion && res.conversion.recorded
-            ? ' Conversión Purchase registrada en Eventos_Ads.'
+            ? ` Conversión registrada (${res.conversion.status_sync}).`
             : '';
           showGlobalAlert(`Pedido ${orderId} actualizado a "${nextStatus}".${convNote}`, 'success');
           await loadDashboard();
@@ -1107,6 +1198,44 @@
         });
       }
     });
+
+    document.getElementById('newManualOrderBtn').addEventListener('click', openManualOrderModal);
+    document.getElementById('closeManualOrderModal').addEventListener('click', () => {
+      document.getElementById('manualOrderModal').classList.add('hidden');
+    });
+    document.getElementById('manSameChk').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        document.getElementById('manRecipName').value = document.getElementById('manBuyerName').value.trim();
+        document.getElementById('manRecipPhone').value = document.getElementById('manBuyerPhone').value.trim();
+      }
+    });
+    document.getElementById('manAddSkuBtn').addEventListener('click', () => {
+      const id = document.getElementById('manSkuSelect').value;
+      const qty = Math.max(1, Number(document.getElementById('manSkuQty').value || 1));
+      const p = state.catalog.find((x) => x.id === id);
+      if (!p) return;
+      state.manualItems.push({ id: p.id, label: p.title, qty, unit_price: p.priceNumeric });
+      renderManualItems();
+    });
+    document.getElementById('manAddCustomBtn').addEventListener('click', () => {
+      const title = document.getElementById('manCustomTitle').value.trim();
+      const price = Number(document.getElementById('manCustomPrice').value || 0);
+      if (!title || price <= 0) return;
+      state.manualItems.push({ id: 'CUSTOM', custom_title: title, label: title, qty: 1, unit_price: price });
+      document.getElementById('manCustomTitle').value = '';
+      document.getElementById('manCustomPrice').value = '';
+      renderManualItems();
+    });
+    document.getElementById('manItemsList').addEventListener('click', (e) => {
+      const rem = e.target.closest('[data-remove-man-item]');
+      if (rem) {
+        state.manualItems.splice(Number(rem.dataset.removeManItem), 1);
+        renderManualItems();
+      }
+    });
+    document.getElementById('manDeliveryFee').addEventListener('input', renderManualItems);
+    document.getElementById('manPayMethod').addEventListener('change', renderManualItems);
+    document.getElementById('manualOrderForm').addEventListener('submit', handleSaveManualOrder);
 
     document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
     document.getElementById('testCapiBtn').addEventListener('click', async () => {
