@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#183731">
+  <title>Alegorías 24/7 | Cómo funciona tu Tienda y CRM</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/brand/favicon-192x192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --forest: #234C44;
+      --forest-dark: #15312C;
+      --forest-deep: #0F231F;
+      --forest-soft: #2E6157;
+      --gold: #F9A243;
+      --gold-soft: #FDE3C2;
+      --cream: #FAF6F2;
+      --kraft: #EEDCD0;
+      --mint: #DAF2E5;
+      --ink: #1C2B27;
+      --muted: #5A6B66;
+      --border: #E5D6CB;
+      --white: #FFFFFF;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--forest-deep);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .deck-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      background: radial-gradient(circle at 85% 12%, rgba(249, 162, 67, 0.16), transparent 42%),
+                  radial-gradient(circle at 12% 85%, rgba(218, 242, 229, 0.08), transparent 45%),
+                  linear-gradient(155deg, var(--forest-dark) 0%, var(--forest-deep) 100%);
+    }
+
+    /* Top bar */
+    .deck-topbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 18px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(15, 35, 31, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark img {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+
+    .slide-counter {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(249, 162, 67, 0.3);
+      padding: 4px 11px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      z-index: 20;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 14.28%;
+      background: linear-gradient(90deg, var(--gold), #FFD08A);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Stage */
+    .slides-stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px 16px 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(36px) scale(0.985);
+      transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.is-prev {
+      transform: translateX(-36px) scale(0.985);
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide-card {
+      width: 100%;
+      max-width: 920px;
+      margin: auto 0;
+      background: var(--cream);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+      padding: 26px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide-card.hero-theme {
+      background: linear-gradient(155deg, #1E423B 0%, #142D28 100%);
+      color: var(--white);
+      border-color: rgba(249, 162, 67, 0.35);
+    }
+
+    .slide-card.hero-theme::after {
+      content: "";
+      position: absolute;
+      right: -60px;
+      top: -60px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(249, 162, 67, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Stagger animations inside active slide */
+    .anim-item {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active .anim-item {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .slide.active .anim-d1 { transition-delay: 0.06s; }
+    .slide.active .anim-d2 { transition-delay: 0.14s; }
+    .slide.active .anim-d3 { transition-delay: 0.22s; }
+    .slide.active .anim-d4 { transition-delay: 0.3s; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--mint);
+      color: var(--forest-dark);
+      margin-bottom: 12px;
+    }
+
+    .hero-theme .eyebrow {
+      background: rgba(249, 162, 67, 0.18);
+      color: var(--gold-soft);
+      border: 1px solid rgba(249, 162, 67, 0.4);
+    }
+
+    h1, h2 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      line-height: 1.08;
+      color: var(--forest-dark);
+    }
+
+    .hero-theme h1, .hero-theme h2 {
+      color: var(--white);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: clamp(1.65rem, 4.8vw, 2.5rem);
+      margin-bottom: 10px;
+    }
+
+    .lead-copy {
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    .hero-theme .lead-copy {
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .accent-gold {
+      color: var(--gold);
+    }
+
+    /* Grids & Cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .pillar-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .pillar-icon {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+
+    .pillar-box h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+      margin-bottom: 5px;
+    }
+
+    .pillar-box p {
+      font-size: 0.83rem;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .soft-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(21, 49, 44, 0.05);
+    }
+
+    .soft-box.before {
+      background: #FDF7F4;
+      border-color: #EBD1C4;
+    }
+
+    .soft-box.after {
+      background: #F2FBF6;
+      border-color: #B4DEC8;
+    }
+
+    .soft-box h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--forest-dark);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clean-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+
+    .clean-list li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.45;
+    }
+
+    /* Sync diagram (Slide 3) */
+    .sync-hub {
+      margin-top: 18px;
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hub-source {
+      background: var(--forest-dark);
+      color: var(--white);
+      border-radius: 14px;
+      padding: 13px 16px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(21, 49, 44, 0.2);
+    }
+
+    .sync-arrows {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--forest);
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: pulseGlow 1.7s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    .target-card {
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+    }
+
+    .target-card strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--forest-dark);
+      margin-bottom: 4px;
+    }
+
+    .target-card p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .highlight-strip {
+      margin-top: 14px;
+      background: #FFF7EB;
+      border: 1px solid #F3D19E;
+      border-radius: 14px;
+      padding: 12px 15px;
+      font-size: 0.86rem;
+      color: var(--forest-dark);
+      line-height: 1.5;
+    }
+
+    /* Funnel steps (Slide 5) */
+    .funnel-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .step-tile {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--forest);
+      border-radius: 14px;
+      padding: 13px 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .step-tile.gold-top { border-top-color: var(--gold); }
+    .step-tile.mint-top { border-top-color: #16A34A; }
+
+    .step-badge {
+      display: inline-block;
+      width: fit-content;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--kraft);
+      color: var(--forest-dark);
+    }
+
+    .step-tile h4 {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--forest-dark);
+    }
+
+    .step-tile p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    /* CRM feature pills */
+    .tool-tile {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .tool-emoji {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--mint);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .tool-tile h4 {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--forest-dark);
+      margin-bottom: 3px;
+    }
+
+    .tool-tile p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.44;
+    }
+
+    /* Actions on final slide */
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--forest-dark);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 12px 20px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(249, 162, 67, 0.3);
+    }
+
+    .btn-outline-dark {
+      background: var(--white);
+      color: var(--forest-dark);
+      border: 1.5px solid var(--forest);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 12px 20px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Bottom Navigation */
+    .deck-footer {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: rgba(15, 35, 31, 0.78);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--white);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 9px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .nav-btn.primary {
+      background: var(--gold);
+      color: var(--forest-dark);
+      border-color: var(--gold);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .dots-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot-btn {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .dot-btn.active {
+      width: 24px;
+      background: var(--gold);
+    }
+
+    @media (min-width: 720px) {
+      .slide {
+        padding: 28px 24px;
+        align-items: center;
+      }
+      .slide-card {
+        padding: 36px 38px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-shell">
+    <header class="deck-topbar">
+      <div class="brand-mark">
+        <img src="../assets/brand/alegorias-logo-dorado.png" alt="Alegorías">
+      </div>
+      <span class="slide-counter" id="slideCounter">01 / 07</span>
+    </header>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <main class="slides-stage" id="slidesStage">
+      <!-- SLIDE 1: PORTADA -->
+      <section class="slide active" data-slide="0">
+        <div class="slide-card hero-theme">
+          <span class="eyebrow anim-item anim-d1">Presentación especial · Alegorías Follajes &amp; Flores</span>
+          <h1 class="anim-item anim-d2">Alegorías ahora es una tienda <span class="accent-gold">abierta 24/7</span></h1>
+          <p class="lead-copy anim-item anim-d3">
+            Preparamos este sistema para que <strong>vendas más todos los días</strong>, sin pagar mensualidades ni depender de responder precios uno por uno. Tus clientes compran a cualquier hora y tú controlas todo desde tu teléfono.
+          </p>
+
+          <div class="grid-3 anim-item anim-d4">
+            <div class="pillar-box">
+              <span class="pillar-icon">🕒</span>
+              <h3>Vende a cualquier hora</h3>
+              <p>Aunque el taller cierre a las 5:00 PM o sea domingo en la noche, la tienda sigue recibiendo pedidos ordenados.</p>
+            </div>
+            <div class="pillar-box">
+              <span class="pillar-icon">📣</span>
+              <h3>Conectada a tus anuncios</h3>
+              <p>Un mismo catálogo alimenta la web y la pauta en Facebook e Instagram, siempre con precios y stock al día.</p>
+            </div>
+            <div class="pillar-box">
+              <span class="pillar-icon">📋</span>
+              <h3>CRM simple y ordenado</h3>
+              <p>Cada pedido que cae se atiende paso a paso para no dejar clientes en visto y volver a venderles después.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: TIENDA 24/7 -->
+      <section class="slide" data-slide="1">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">1 · Tu nueva vitrina digital</span>
+          <h2 class="anim-item anim-d2">De atender solo por chat a vender mientras duermes</h2>
+          <p class="lead-copy anim-item anim-d3">
+            Quien entra desde tus redes ve los arreglos listos, elige a quién se lo regala y deja su pedido armado en un minuto, sin esperar respuesta.
+          </p>
+
+          <div class="grid-2 anim-item anim-d4">
+            <div class="soft-box before">
+              <h3>Antes (solo chat)</h3>
+              <ul class="clean-list">
+                <li><span>✕</span><span>Mandar precios y fotos uno por uno cada vez que preguntan.</span></li>
+                <li><span>✕</span><span>Si escriben de noche o fin de semana, el cliente se enfría esperando.</span></li>
+                <li><span>✕</span><span>Pedidos regados entre chats sin saber cuáles ya pagaron o faltan por entregar.</span></li>
+              </ul>
+            </div>
+
+            <div class="soft-box after">
+              <h3>Ahora (Alegorías 24/7)</h3>
+              <ul class="clean-list">
+                <li><span>✓</span><span>Catálogo siempre abierto con fotos reales, descripción y precio claro.</span></li>
+                <li><span>✓</span><span>El cliente llena sus datos, quién recibe en Managua y acepta que <strong>todo anticipo es no reembolsable</strong>.</span></li>
+                <li><span>✓</span><span>Elige Transferencia (100%), Efectivo (calcula 50% anticipo y 50% saldo) o Tarjeta Poket, y llega directo a tu WhatsApp y CRM.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: UN SOLO CATALOGO ALIMENTA WEB Y PAUTA -->
+      <section class="slide" data-slide="2">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">2 · El corazón del sistema</span>
+          <h2 class="anim-item anim-d2">Modificas aquí una vez y se actualiza en tu Web y en tu Pauta</h2>
+          <p class="lead-copy anim-item anim-d3">
+            El mismo catálogo que administras en tu panel privado <strong>es el que alimenta los anuncios pagados</strong> en Facebook e Instagram. No tienes que editar dos cosas ni arriesgarte a anunciar precios viejos.
+          </p>
+
+          <div class="sync-hub anim-item anim-d4">
+            <div class="hub-source">
+              <span class="pulse-dot"></span>
+              <span>Tu Panel de Catálogo (un solo lugar de control)</span>
+            </div>
+
+            <div class="sync-arrows">
+              <span>↓ Cambia en segundos en</span>
+            </div>
+
+            <div class="grid-2" style="margin-top:0;">
+              <div class="target-card">
+                <strong>🌸 En tu Tienda Web 24/7</strong>
+                <p>Si subes o bajas un precio, o agregas un arreglo nuevo, tus clientes ven el cambio al instante en la tienda.</p>
+              </div>
+              <div class="target-card">
+                <strong>📣 En tu Pauta (Facebook &amp; Instagram)</strong>
+                <p>Los anuncios toman los precios y disponibilidad de este mismo catálogo. Si marcas un arreglo como <strong>Agotado / No disponible</strong>, deja de venderse en la web y evitas seguir pautando algo sin flores.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="highlight-strip anim-item anim-d4">
+            <strong>Extra pensado para fechas fuertes:</strong> puedes encender o apagar colecciones de temporada (San Valentín, Madres, Navidad) con un botón, y hasta subir solo la foto de un arreglo nuevo para que el sistema redacte el texto y sugiera el precio automáticamente.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: PAUTA INTELIGENTE -->
+      <section class="slide" data-slide="3">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">3 · Pauta más inteligente</span>
+          <h2 class="anim-item anim-d2">Facebook distingue entre quien pide y quien <span style="color:var(--forest);">sí paga</span></h2>
+          <p class="lead-copy anim-item anim-d3">
+            Muchos negocios cometen el error de contar un formulario enviado como venta segura. Aquí separamos el proceso para cuidar tu inversión publicitaria.
+          </p>
+
+          <div class="grid-2 anim-item anim-d4">
+            <div class="soft-box">
+              <h3>📝 Cuando el cliente envía el pedido en la web</h3>
+              <p style="font-size:0.86rem;color:var(--muted);line-height:1.5;">
+                Para los anuncios cuenta apenas como un <strong>cliente interesado</strong>, porque todavía no ha mandado su comprobante ni su anticipo del 50%.
+              </p>
+            </div>
+            <div class="soft-box after">
+              <h3>💰 Cuando tú confirmas el pago en el CRM</h3>
+              <p style="font-size:0.86rem;color:var(--ink);line-height:1.5;">
+                En ese instante el sistema le avisa a Facebook e Instagram que hubo una <strong>venta real confirmada</strong> (con el monto final correcto). Así la pauta aprende a traer compradores reales, no solo curiosos.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: COMO SE USA EL CRM -->
+      <section class="slide" data-slide="4">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">4 · Tu Panel CRM paso a paso</span>
+          <h2 class="anim-item anim-d2">Cada pedido que cae pasa por 4 etapas claras</h2>
+          <p class="lead-copy anim-item anim-d3">
+            Al abrir tu panel entras directo a <strong>Pedidos Nuevos</strong>, con un aviso arriba que te dice cuántos están pendientes. Con un botón mueves cada orden hasta entregarla:
+          </p>
+
+          <div class="funnel-steps anim-item anim-d4">
+            <div class="step-tile gold-top">
+              <span class="step-badge">Etapa 1</span>
+              <h4>Por Cobrar / Confirmar</h4>
+              <p>Llega el pedido web. Revisas comprobante de transferencia, anticipo del 50% o mandas el link Poket por WhatsApp.</p>
+            </div>
+            <div class="step-tile mint-top">
+              <span class="step-badge">Etapa 2</span>
+              <h4>Confirmado ✓</h4>
+              <p>Tocas <strong>“Confirmar pago”</strong>. El pedido ya queda asegurado en taller y cuenta como venta real del negocio.</p>
+            </div>
+            <div class="step-tile">
+              <span class="step-badge">Etapa 3</span>
+              <h4>En Preparación 💐</h4>
+              <p>Floristas armando el arreglo según la dedicatoria, extras y hora acordada.</p>
+            </div>
+            <div class="step-tile">
+              <span class="step-badge">Etapa 4</span>
+              <h4>En Ruta → Entregado 🎉</h4>
+              <p>Salió con el mensajero (te recuerda si toca cobrar 50% saldo) y al finalizar pasa a tu lista de clientes felices.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: FUNCIONES PRACTICAS DEL CRM -->
+      <section class="slide" data-slide="5">
+        <div class="slide-card">
+          <span class="eyebrow anim-item anim-d1">5 · Hecho para el día a día en Managua</span>
+          <h2 class="anim-item anim-d2">Detalles pensados para que nada se te escape</h2>
+          <p class="lead-copy anim-item anim-d3">
+            Sabemos que una floristería no es rígida: el cliente cambia de idea, agrega extras o escribe directo por WhatsApp. Todo eso se resuelve desde la misma tarjeta del pedido:
+          </p>
+
+          <div class="grid-2 anim-item anim-d4">
+            <div class="tool-tile">
+              <span class="tool-emoji">🔔</span>
+              <div>
+                <h4>Alertas para dar seguimiento</h4>
+                <p>Si un pedido nuevo pasa minutos sin confirmarse o lleva horas en taller/ruta, se marca en amarillo o rojo para que actúes rápido.</p>
+              </div>
+            </div>
+            <div class="tool-tile">
+              <span class="tool-emoji">💬</span>
+              <div>
+                <h4>WhatsApp con mensaje listo</h4>
+                <p>Tocas <strong>Abrir WA</strong> y se abre el chat del cliente con el texto ya escrito (pidiendo comprobante, anticipo o avisando su envío).</p>
+              </div>
+            </div>
+            <div class="tool-tile">
+              <span class="tool-emoji">✏️</span>
+              <div>
+                <h4>Editar pedido, extras y envío</h4>
+                <p>Agrega chocolates, globos, más flores, el flete según zona de Managua o descuentos. Todo se recalcula solo al instante.</p>
+              </div>
+            </div>
+            <div class="tool-tile">
+              <span class="tool-emoji">➕</span>
+              <div>
+                <h4>+ Pedido Manual</h4>
+                <p>Si alguien te compró directo por llamada o WhatsApp sin usar la tienda web, lo anotas igual para que todo el negocio quede en orden.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: RECOMPRA + PRUEBA GUIADA -->
+      <section class="slide" data-slide="6">
+        <div class="slide-card hero-theme">
+          <span class="eyebrow anim-item anim-d1">6 · Crecer con clientes que vuelven</span>
+          <h1 class="anim-item anim-d2" style="font-size:clamp(1.7rem,4.6vw,2.6rem);">Pruébalo hoy y conviértelo en tu rutina diaria</h1>
+          <p class="lead-copy anim-item anim-d3">
+            Cada pedido que marques como <strong>Entregado</strong> queda guardado para volver a escribirle por WhatsApp en cumpleaños o aniversarios, y para mostrarle nuevos anuncios a personas que ya confían en Alegorías.
+          </p>
+
+          <div class="grid-2 anim-item anim-d4">
+            <div class="pillar-box">
+              <h3>🔒 Acceso privado y seguro</h3>
+              <p>La entrada al panel CRM está oculta de los clientes y protegida con tu <strong>PIN secreto</strong> (te lo mando por mensaje aparte). Además, la tienda ya protege al negocio con Términos de no reembolso.</p>
+            </div>
+            <div class="pillar-box">
+              <h3>🧪 Cómo probarlo hoy</h3>
+              <p>Hagamos un pedido de prueba en la tienda y atendámoslo en el CRM. Mientras estén practicando, marquen la casilla <strong>“Modo práctica”</strong> arriba en el panel para no mezclar pruebas con ventas reales.</p>
+            </div>
+          </div>
+
+          <div class="cta-row anim-item anim-d4">
+            <a href="../index.html" target="_blank" rel="noopener" class="btn-gold">🌸 Abrir Tienda 24/7</a>
+            <a href="../admin.html" target="_blank" rel="noopener" class="btn-outline-dark">🔐 Entrar al Panel CRM (con PIN)</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="deck-footer">
+      <button type="button" class="nav-btn" id="prevBtn" disabled>← Anterior</button>
+      <div class="dots-row" id="dotsRow" aria-label="Diapositivas"></div>
+      <button type="button" class="nav-btn primary" id="nextBtn">Siguiente →</button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const counterEl = document.getElementById('slideCounter');
+      const progressEl = document.getElementById('progressFill');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const dotsRow = document.getElementById('dotsRow');
+      const stage = document.getElementById('slidesStage');
+      let current = 0;
+
+      slides.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        dot.setAttribute('aria-label', 'Ir a diapositiva ' + (idx + 1));
+        dot.addEventListener('click', () => goTo(idx));
+        dotsRow.appendChild(dot);
+      });
+
+      const dots = Array.from(dotsRow.querySelectorAll('.dot-btn'));
+
+      function goTo(index) {
+        if (index < 0 || index >= total || index === current) return;
+        current = index;
+
+        slides.forEach((s, i) => {
+          s.classList.remove('active', 'is-prev');
+          if (i < current) s.classList.add('is-prev');
+          if (i === current) {
+            s.classList.add('active');
+            s.scrollTop = 0;
+          }
+        });
+
+        dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        counterEl.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+        progressEl.style.width = (((current + 1) / total) * 100).toFixed(2) + '%';
+
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        nextBtn.textContent = current === total - 1 ? 'Listo ✓' : 'Siguiente →';
+      }
+
+      prevBtn.addEventListener('click', () => goTo(current - 1));
+      nextBtn.addEventListener('click', () => goTo(current + 1));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft') {
+          goTo(current - 1);
+        }
+      });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      stage.addEventListener('touchstart', (e) => {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0) goTo(current + 1);
+          else goTo(current - 1);
+        }
+      }, { passive: true });
+    })();
+  </script>
+</body>
+</html>
